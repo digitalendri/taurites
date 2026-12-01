@@ -142,7 +142,7 @@
     function bukaAkun(ai, akunId) {
       // Memanggil perintah Rust untuk membuka/menampilkan WebView
       if (window.__TAURI__) {
-        window.__TAURI__.core.invoke('buka_ai', { 
+        window.__TAURI__.core.invoke('buka_ai', { ... })
           url: ai.url, 
           akunId: akunId 
         }).catch(err => console.error("Tauri Error:", err));
