@@ -9,20 +9,20 @@
   
   /* Layout Utama */
   .wrapper { display: flex; width: 100%; height: 100%; }
-  .sidebar { width: 220px; border-right: 1px solid #ddd; padding: 15px; display: flex; flex-direction: column; gap: 8px; background: #f9fbf9; }
+  .sidebar { width: 220px; border-right: 1px solid #ddd; padding: 15px; display: flex; flex-direction: column; gap: 8px; background: #f9fbf9; position: relative; z-index: 10; }
   .panel { flex: 1; padding: 15px; display: flex; flex-direction: column; background: #fff; border-left: 1px solid #ddd; }
   
   /* Tombol AI */
-  .ai-row { position: relative; display: flex; gap: 4px; }
-  .ai-btn { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 8px; background: #fff; cursor: pointer; text-align: left; font-weight: bold; font-size: 13px; }
+  .ai-row { position: relative; display: flex; gap: 4px; width: 100%; margin-bottom: 8px; }
+  .ai-btn { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 8px; background: #fff; cursor: pointer; text-align: left; font-weight: bold; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ai-btn:hover { background: #f0f0f0; }
   .ai-btn.active { background: #d9efe8; border-color: #0e7c66; }
-  .dropdown-btn { padding: 0 10px; border: 1px solid #ccc; border-radius: 8px; background: #eee; cursor: pointer; font-size: 12px; }
+  .dropdown-btn { width: 36px; flex: none; display: flex; justify-content: center; align-items: center; border: 1px solid #ccc; border-radius: 8px; background: #eee; cursor: pointer; font-size: 12px; }
   
   /* Dropdown Akun */
-  .dropdown-menu { position: absolute; top: 100%; left: 0; width: 100%; background: #fff; border: 1px solid #ccc; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); z-index: 10; display: none; flex-direction: column; margin-top: 4px; }
+  .dropdown-menu { position: absolute; top: 100%; left: 0; width: 100%; background: #fff; border: 1px solid #ccc; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); z-index: 20; display: none; flex-direction: column; margin-top: 4px; }
   .dropdown-menu.show { display: flex; }
-  .dropdown-item { padding: 8px 10px; cursor: pointer; font-size: 13px; border-bottom: 1px solid #eee; }
+  .dropdown-item { padding: 8px 10px; cursor: pointer; font-size: 13px; border-bottom: 1px solid #eee; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .dropdown-item:hover { background: #f4f7f6; }
   .dropdown-item:last-child { border-bottom: none; }
 
@@ -40,7 +40,7 @@
     <!-- Sidebar Kiri -->
     <div class="sidebar">
       <h2 style="margin:0 0 10px; font-size: 18px;">Menu AI</h2>
-      <div id="ai-list" style="display: flex; flex-direction: column; gap: 8px;"></div>
+      <div id="ai-list" style="display: flex; flex-direction: column;"></div>
       <button style="margin-top: auto; padding: 10px; cursor: pointer; background: #eee; border: none; border-radius: 6px;" onclick="alert('Fitur pengaturan AI menyusul!')">⚙️ Pengaturan</button>
     </div>
 
@@ -58,13 +58,12 @@
 
   <script>
     // --- DATA AI & AKUN ---
-    // Format: url harus tanpa trailing slash
     const daftarAI = [
       { id: 'dola', nama: 'Dola AI', url: 'https://dola.com', akun: [{ id: 'dola_1', nama: 'Akun 1' }] },
       { id: 'chatgpt', nama: 'ChatGPT', url: 'https://chatgpt.com', akun: [{ id: 'chatgpt_1', nama: 'Akun 1' }] }
     ];
 
-    let aiAktif = 'dola';
+    let aiAktif = null;
 
     function renderSidebar() {
       const list = document.getElementById('ai-list');
@@ -81,12 +80,11 @@
         btn.onclick = () => {
           aiAktif = ai.id;
           renderSidebar();
-          bukaAkun(ai, ai.akun[0].id); // Buka akun pertama secara default
+          bukaAkun(ai, ai.akun[0].id);
         };
-        
         row.appendChild(btn);
 
-        // Tombol Dropdown (Kalau punya lebih dari 1 akun atau untuk menambah akun)
+        // Tombol Dropdown
         const dd = document.createElement('button');
         dd.className = 'dropdown-btn';
         dd.textContent = '▼';
@@ -143,10 +141,12 @@
     // --- KOMUNIKASI KE TAURI (RUST) ---
     function bukaAkun(ai, akunId) {
       // Memanggil perintah Rust untuk membuka/menampilkan WebView
-      window.__TAURI__.core.invoke('ganti_akun', { 
-        url: ai.url, 
-        akunId: akunId 
-      }).catch(err => console.error(err));
+      if (window.__TAURI__) {
+        window.__TAURI__.core.invoke('ganti_akun', { 
+          url: ai.url, 
+          akunId: akunId 
+        }).catch(err => console.error("Tauri Error:", err));
+      }
     }
 
     // --- LOGIKA PROMPT ---
@@ -177,8 +177,10 @@
     renderSidebar();
     renderPrompts();
     
-    // Buka AI pertama saat aplikasi dimulai
+    // Buka AI pertama (Dola) saat aplikasi dimulai
     setTimeout(() => {
+      aiAktif = daftarAI[0].id;
+      renderSidebar();
       bukaAkun(daftarAI[0], daftarAI[0].akun[0].id);
     }, 500);
   </script>
