@@ -1,0 +1,68 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Panel</title>
+<style>
+:root{--card:#fff;--tx:#111;--mut:#667;--bd:#d9deea;--g:#0e7c66;--g2:#2fa88a}
+[data-tema=gelap]{--card:#242a34;--tx:#eceff4;--mut:#9aa3b2;--bd:#363d4a}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;background:var(--card);color:var(--tx);font:14px system-ui,sans-serif;display:flex;flex-direction:column;padding:14px;gap:10px;border-left:1px solid var(--bd);overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+input,textarea{font:inherit;padding:8px;border:1px solid var(--bd);border-radius:8px;background:transparent;color:inherit;width:100%}
+.head{display:flex;gap:6px;align-items:center}
+.tab{flex:1;height:34px;border:1px solid var(--bd);border-radius:10px;background:transparent}
+.tab.on{background:var(--g);color:#fff;border-color:var(--g)}
+.x{width:34px;height:34px;border:1px solid var(--bd);border-radius:10px;background:transparent}
+.sec{flex:1;flex-direction:column;gap:8px;min-height:0}
+#pl{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.it{border:1px solid var(--bd);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:4px}
+.it span{color:var(--mut);font-size:12px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ac{display:flex;gap:6px}
+.ac button,.b{border:1px solid var(--bd);border-radius:8px;background:transparent;padding:5px 10px}
+.b.g{background:var(--g);color:#fff;border-color:var(--g);font-weight:700;padding:9px}
+h3{margin:6px 0 0;font-size:13px;color:var(--mut)}
+.mut{color:var(--mut);font-size:12px}
+</style></head><body>
+<div class="head"><button class="tab on" id="k-prompt" onclick="setTab('prompt')">Prompt</button><button class="tab" id="k-set" onclick="setTab('pengaturan')">Pengaturan</button><button class="x" id="cl" title="Tutup">✕</button></div>
+<div class="sec" id="t-prompt" style="display:flex">
+ <input id="q" placeholder="Cari prompt..." oninput="draw()">
+ <div id="pl"></div>
+ <input id="pt" placeholder="Judul prompt"><textarea id="px" rows="3" placeholder="Isi prompt"></textarea>
+ <button class="b g" id="add">+ Tambah prompt</button>
+</div>
+<div class="sec" id="t-set" style="display:none;overflow-y:auto">
+ <h3>Tema</h3><div class="ac"><button class="b" data-t="terang">Terang</button><button class="b" data-t="gelap">Gelap</button></div>
+ <h3>Cadangan (prompt + daftar AI)</h3>
+ <button class="b" id="cp">Salin cadangan</button>
+ <textarea id="bk" rows="4" placeholder="Tempel cadangan di sini untuk impor"></textarea>
+ <button class="b" id="im">Impor</button>
+ <div class="mut" id="msg"></div>
+ <h3>Tentang</h3><div class="mut">Menu AI (Tauri) v0.3</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const inv=(c,a)=>window.__TAURI__?window.__TAURI__.core.invoke(c,a||{}):Promise.resolve();
+document.documentElement.dataset.tema=localStorage.getItem('tema')||'terang';
+let P=JSON.parse(localStorage.getItem('prompts')||'[]');
+const save=()=>localStorage.setItem('prompts',JSON.stringify(P));
+const msg=t=>{$('msg').textContent=t};
+function setTab(n){$('t-prompt').style.display=n==='prompt'?'flex':'none';$('t-set').style.display=n==='prompt'?'none':'flex';$('k-prompt').classList.toggle('on',n==='prompt');$('k-set').classList.toggle('on',n!=='prompt')}
+function draw(){
+ const q=$('q').value.toLowerCase();$('pl').innerHTML='';
+ P.forEach((p,i)=>{
+  if(q&&!(p.t+' '+p.x).toLowerCase().includes(q))return;
+  const d=document.createElement('div');d.className='it';
+  const b=document.createElement('b');b.textContent=p.t;
+  const s=document.createElement('span');s.textContent=p.x;
+  const r=document.createElement('div');r.className='ac';
+  const u=document.createElement('button');u.textContent='Pakai';
+  u.onclick=()=>{navigator.clipboard.writeText(p.x).catch(()=>{});inv('isi_prompt',{teks:p.x})};
+  const x=document.createElement('button');x.textContent='Hapus';x.onclick=()=>{P.splice(i,1);save();draw()};
+  r.append(u,x);d.append(b,s,r);$('pl').append(d);
+ });
+ if(!P.length)$('pl').innerHTML='<div class="mut">Belum ada prompt. Tambah yang pertama di bawah.</div>';
+}
+$('add').onclick=()=>{const t=$('pt').value.trim(),x=$('px').value.trim();if(!t||!x)return;P.push({t,x});save();$('pt').value=$('px').value='';draw()};
+$('cl').onclick=()=>{localStorage.setItem('panel','0');inv('tutup_panel')};
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{localStorage.setItem('tema',b.dataset.t);inv('terapkan_tema',{tema:b.dataset.t})});
+$('cp').onclick=()=>navigator.clipboard.writeText(JSON.stringify({prompts:P,daftarAI:JSON.parse(localStorage.getItem('daftarAI')||'[]')})).then(()=>msg('Cadangan disalin ke clipboard'),()=>msg('Gagal menyalin'));
+$('im').onclick=()=>{try{const d=JSON.parse($('bk').value);if(Array.isArray(d.prompts)){P=d.prompts;save()}if(Array.isArray(d.daftarAI))localStorage.setItem('daftarAI',JSON.stringify(d.daftarAI));$('bk').value='';draw();inv('segarkan_side');msg('Impor berhasil')}catch(e){msg('Format cadangan tidak valid')}};
+draw();
+</script></body></html>

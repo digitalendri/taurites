@@ -1,238 +1,83 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-<meta charset="UTF-8">
-<title>Menu AI</title>
+<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Menu AI</title>
 <style>
-  * { box-sizing: border-box; }
-  body { margin: 0; display: flex; height: 100vh; font-family: system-ui, sans-serif; background: #fff; overflow: hidden; }
-  
-  /* Layout Utama */
-  .wrapper { display: flex; width: 100%; height: 100%; }
-  
-  /* Sidebar Kiri */
-  .sidebar { width: 220px; border-right: 1px solid #ddd; padding: 15px; display: flex; flex-direction: column; gap: 8px; background: #f9fbf9; position: relative; z-index: 10; overflow-y: auto; }
-  
-  /* Panel Kanan (Prompt & Form) */
-  .panel { flex: 1; padding: 15px; display: flex; flex-direction: column; background: #fff; border-left: 1px solid #ddd; }
-  
-  /* Tombol AI */
-  .ai-row { position: relative; display: flex; gap: 4px; width: 100%; margin-bottom: 8px; }
-  .ai-btn { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 8px; background: #fff; cursor: pointer; text-align: left; font-weight: bold; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ai-btn:hover { background: #f0f0f0; }
-  .ai-btn.active { background: #d9efe8; border-color: #0e7c66; }
-  .dropdown-btn { width: 36px; flex: none; display: flex; justify-content: center; align-items: center; border: 1px solid #ccc; border-radius: 8px; background: #eee; cursor: pointer; font-size: 12px; }
-  
-  /* Dropdown Akun */
-  .dropdown-menu { position: absolute; top: 100%; left: 0; width: 100%; background: #fff; border: 1px solid #ccc; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); z-index: 20; display: none; flex-direction: column; margin-top: 4px; }
-  .dropdown-menu.show { display: flex; }
-  .dropdown-item { padding: 8px 10px; cursor: pointer; font-size: 13px; border-bottom: 1px solid #eee; }
-  .dropdown-item:hover { background: #f4f7f6; }
-  .dropdown-item:last-child { border-bottom: none; }
-
-  /* Panel Prompt & Form */
-  .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-  .panel h2 { margin: 0; font-size: 16px; }
-  .close-panel { background: none; border: none; font-size: 18px; cursor: pointer; color: #666; }
-  
-  .prompt-item { padding: 10px; border: 1px solid #eee; border-radius: 8px; margin-bottom: 8px; cursor: pointer; background: #fafafa; font-size: 13px; }
-  .prompt-item:hover { background: #eef; }
-  
-  .add-section { display: flex; flex-direction: column; gap: 5px; margin-top: auto; border-top: 1px solid #eee; padding-top: 10px; }
-  .add-section input, .add-section textarea { padding: 8px; border: 1px solid #ccc; border-radius: 6px; font-family: inherit; font-size: 13px; }
-  .add-section button { padding: 8px; background: #0e7c66; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
-  
-  /* Form Tambah AI (Tersembunyi) */
-  #form-add-ai { display: none; flex-direction: column; gap: 5px; margin-top: 10px; background: #f4f7f6; padding: 10px; border-radius: 8px; border: 1px solid #d5dedb; }
-  #form-add-ai input { width: 100%; }
-</style>
-</head>
-<body>
-  <div class="wrapper">
-    <!-- Sidebar Kiri -->
-    <div class="sidebar">
-      <h2 style="margin:0 0 10px; font-size: 18px;">Menu AI</h2>
-      <div id="ai-list" style="display: flex; flex-direction: column;"></div>
-      
-      <!-- Tombol Tambah AI Baru -->
-      <button style="margin-top: 10px; padding: 8px; background: #e0e0e0; border: none; border-radius: 6px; cursor: pointer; font-size: 13px;" onclick="document.getElementById('form-add-ai').style.display='flex'">+ Tambah AI</button>
-      
-      <!-- Form Tambah AI -->
-      <div id="form-add-ai">
-        <input type="text" id="new-ai-name" placeholder="Nama AI (misal: DeepSeek)">
-        <input type="text" id="new-ai-url" placeholder="URL (misal: chat.deepseek.com)">
-        <div style="display: flex; gap: 5px;">
-          <button style="flex:1; background: #0e7c66;" onclick="simpanAI()">Simpan</button>
-          <button style="flex:1; background: #ccc; color: #000;" onclick="document.getElementById('form-add-ai').style.display='none'">Batal</button>
-        </div>
-      </div>
-
-      <button style="margin-top: auto; padding: 10px; cursor: pointer; background: #eee; border: none; border-radius: 6px;" onclick="alert('Pengaturan menyusul!')">⚙️ Pengaturan</button>
-    </div>
-
-    <!-- Panel Kanan (Prompt) -->
-    <div class="panel" id="prompt-panel">
-      <div class="panel-header">
-        <h2>Kumpulan Prompt</h2>
-        <button class="close-panel" onclick="tutupPanelPrompt()">✕</button>
-      </div>
-      <div id="prompt-list" style="overflow-y: auto; flex: 1;"></div>
-      
-      <div class="add-section">
-        <input type="text" id="pt-title" placeholder="Judul Prompt">
-        <textarea id="pt-content" rows="2" placeholder="Isi Prompt"></textarea>
-        <button onclick="simpanPrompt()">+ Tambah prompt</button>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    // --- DATA AI ---
-    let daftarAI = JSON.parse(localStorage.getItem('daftarAI') || 'null') || [
-      { id: 'dola', nama: 'Dola AI', url: 'https://dola.com', akun: [{ id: 'dola_1', nama: 'Akun 1' }] },
-      { id: 'chatgpt', nama: 'ChatGPT', url: 'https://chatgpt.com', akun: [{ id: 'chatgpt_1', nama: 'Akun 1' }] }
-    ];
-
-    let aiAktif = null;
-    function simpanDaftar() { localStorage.setItem('daftarAI', JSON.stringify(daftarAI)); }
-
-    function renderSidebar() {
-      const list = document.getElementById('ai-list');
-      list.innerHTML = '';
-      
-      daftarAI.forEach(ai => {
-        const row = document.createElement('div');
-        row.className = 'ai-row';
-        
-        const btn = document.createElement('button');
-        btn.className = 'ai-btn' + (aiAktif === ai.id ? ' active' : '');
-        btn.textContent = ai.nama;
-        btn.onclick = () => {
-          aiAktif = ai.id;
-          renderSidebar();
-          bukaAkun(ai, ai.akun[0].id);
-        };
-        row.appendChild(btn);
-
-        const dd = document.createElement('button');
-        dd.className = 'dropdown-btn';
-        dd.textContent = '▼';
-        dd.onclick = (e) => {
-          e.stopPropagation();
-          toggleDropdown(ai, row);
-        };
-        row.appendChild(dd);
-
-        list.appendChild(row);
-      });
-    }
-
-    function toggleDropdown(ai, parentRow) {
-      document.querySelectorAll('.dropdown-menu').forEach(el => el.remove());
-
-      const menu = document.createElement('div');
-      menu.className = 'dropdown-menu show';
-
-      ai.akun.forEach(akun => {
-        const item = document.createElement('div');
-        item.className = 'dropdown-item';
-        item.textContent = akun.nama;
-        item.onclick = () => {
-          aiAktif = ai.id;
-          renderSidebar();
-          bukaAkun(ai, akun.id);
-          menu.remove();
-        };
-        menu.appendChild(item);
-      });
-
-      // Form Tambah Akun (Bukan Pop-up)
-      const addBtn = document.createElement('div');
-      addBtn.className = 'dropdown-item';
-      addBtn.style.color = '#0e7c66';
-      addBtn.style.fontWeight = 'bold';
-      addBtn.textContent = '+ Tambah Akun';
-      addBtn.onclick = () => {
-        const namaBaru = prompt(`Nama Akun Baru untuk ${ai.nama}:`);
-        if (namaBaru) {
-          const idBaru = ai.id + '_' + Date.now();
-          ai.akun.push({ id: idBaru, nama: namaBaru });
-          simpanDaftar();
-          bukaAkun(ai, idBaru);
-        }
-        menu.remove();
-      };
-      menu.appendChild(addBtn);
-
-      parentRow.appendChild(menu);
-    }
-
-    function bukaAkun(ai, akunId) {
-      if (window.__TAURI__) {
-        window.__TAURI__.core.invoke('buka_ai', { url: ai.url, akunId: akunId });
-      }
-    }
-
-    // --- LOGIKA TAMBAH AI ---
-    function simpanAI() {
-      const nama = document.getElementById('new-ai-name').value;
-      let url = document.getElementById('new-ai-url').value;
-      if (!nama || !url) return alert('Isi semua kolom!');
-      
-      if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
-      
-      const idBaru = 'ai_' + Date.now();
-      daftarAI.push({ id: idBaru, nama: nama, url: url, akun: [{ id: idBaru + '_1', nama: 'Akun 1' }] });
-      simpanDaftar();
-      
-      document.getElementById('new-ai-name').value = '';
-      document.getElementById('new-ai-url').value = '';
-      document.getElementById('form-add-ai').style.display = 'none';
-      renderSidebar();
-    }
-
-    // --- LOGIKA PROMPT ---
-    let prompts = JSON.parse(localStorage.getItem('prompts') || '[]');
-    function renderPrompts() {
-      const list = document.getElementById('prompt-list');
-      list.innerHTML = '';
-      prompts.forEach(p => {
-        const div = document.createElement('div');
-        div.className = 'prompt-item';
-        div.innerHTML = `<b>${p.t}</b><br><span style="color:#555">${p.x}</span>`;
-        div.onclick = () => { navigator.clipboard.writeText(p.x); alert('Tersalin!'); };
-        list.appendChild(div);
-      });
-    }
-    function simpanPrompt() {
-      const t = document.getElementById('pt-title').value;
-      const x = document.getElementById('pt-content').value;
-      if(!t || !x) return alert('Isi semua!');
-      prompts.push({ t, x });
-      localStorage.setItem('prompts', JSON.stringify(prompts));
-      document.getElementById('pt-title').value = '';
-      document.getElementById('pt-content').value = '';
-      renderPrompts();
-    }
-
-    // --- MENYEMBUNYIKAN PANEL AGAR AI LEBAR ---
-    function tutupPanelPrompt() {
-      document.getElementById('prompt-panel').style.display = 'none';
-      // Mengirim perintah ke Rust untuk melebarkan WebView AI
-      if (window.__TAURI__) {
-        window.__TAURI__.core.invoke('atur_lebar_ui', { lebar: 220.0 });
-      }
-    }
-
-    // --- INISIALISASI ---
-    renderSidebar();
-    renderPrompts();
-    
-    setTimeout(() => {
-      aiAktif = daftarAI[0].id;
-      renderSidebar();
-      bukaAkun(daftarAI[0], daftarAI[0].akun[0].id);
-    }, 500);
-  </script>
-</body>
-</html>
+:root{--bg:#eef1f8;--card:#fff;--tx:#111;--mut:#667;--bd:#d9deea;--g:#0e7c66;--g2:#2fa88a}
+[data-tema=gelap]{--bg:#171b22;--card:#242a34;--tx:#eceff4;--mut:#9aa3b2;--bd:#363d4a}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;background:var(--bg);color:var(--tx);font:14px system-ui,sans-serif;display:flex;flex-direction:column;padding:14px 12px;gap:10px;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+.top{display:flex;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:22px}
+.ic,.pr{height:34px;border:1px solid var(--bd);border-radius:10px;background:var(--card)}
+.ic{width:34px}
+.bar{display:flex;gap:6px}
+.pr{flex:1;color:var(--g);font-weight:700}
+#list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.row{position:relative;display:flex;gap:4px}
+.ai{flex:1;display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--bd);border-radius:12px;background:var(--card);text-align:left;min-width:0}
+.ai.on{background:linear-gradient(135deg,var(--g2),var(--g));color:#fff;border-color:var(--g)}
+.bdg{width:28px;height:28px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+.on .bdg{background:#fff4}
+.teks{display:flex;flex-direction:column;min-width:0}
+.teks b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.teks small{opacity:.7;font-size:11px}
+.dd{width:30px;border:1px solid var(--bd);border-radius:10px;background:var(--card)}
+.menu{position:absolute;top:100%;left:0;right:0;z-index:5;background:var(--card);border:1px solid var(--bd);border-radius:10px;margin-top:4px;box-shadow:0 6px 16px #0003}
+.menu div,.menu input{padding:8px 10px;border-bottom:1px solid var(--bd);cursor:pointer}
+.menu input{width:100%;border:0;background:transparent;color:inherit;outline:0}
+.add-ai{border:1px dashed var(--bd);border-radius:10px;background:transparent;padding:8px;color:var(--mut)}
+#form{display:none;flex-direction:column;gap:6px}
+#form input{padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:inherit}
+.lipat .teks,.lipat h1,.lipat .add-ai,.lipat #form,.lipat .dd{display:none!important}
+.lipat .top{justify-content:center}.lipat .bar{flex-direction:column}
+.lipat .pr{width:34px;flex:none;font-size:0}.lipat .pr::before{content:"✎";font-size:15px}
+</style></head><body>
+<div class="top"><h1>Menu AI</h1><button class="ic" id="lp" title="Lipat sidebar">«</button></div>
+<div class="bar"><button class="pr" id="bp" title="Prompt">Prompt</button><button class="ic" id="bs" title="Pengaturan">⚙</button></div>
+<div id="list"></div>
+<button class="add-ai" id="ba">+ Tambah AI</button>
+<div id="form"><input id="fn" placeholder="Nama AI"><input id="fu" placeholder="URL, mis. chat.deepseek.com"><button class="pr" id="fs">Simpan</button></div>
+<script>
+const $=id=>document.getElementById(id);
+const inv=(c,a)=>window.__TAURI__?window.__TAURI__.core.invoke(c,a||{}):Promise.resolve();
+const DEF=[["ChatGPT","chatgpt.com"],["Claude","claude.ai"],["Gemini","gemini.google.com"],["Grok","grok.com"],["Copilot","copilot.microsoft.com"],["Perplexity","perplexity.ai"],["DeepSeek","chat.deepseek.com"],["Dola AI","dola.com"]].map(([n,u],i)=>({id:"ai"+i,nama:n,url:"https://"+u,akun:[{id:"ai"+i+"_1",nama:"Akun 1"}]}));
+let ais=JSON.parse(localStorage.getItem('daftarAI')||'[]');
+DEF.forEach(d=>{if(!ais.some(a=>a.nama.toLowerCase()===d.nama.toLowerCase()))ais.push(d)});
+let aktif=JSON.parse(localStorage.getItem('aktif')||'null'),lipat=localStorage.getItem('lipat')==='1';
+document.documentElement.dataset.tema=localStorage.getItem('tema')||'terang';
+const simpan=()=>localStorage.setItem('daftarAI',JSON.stringify(ais));
+simpan();
+function buka(ai,akun){aktif={ai:ai.id,akun};localStorage.setItem('aktif',JSON.stringify(aktif));render();inv('buka_ai',{url:ai.url,akunId:akun})}
+function render(){
+ document.body.classList.toggle('lipat',lipat);$('lp').textContent=lipat?'»':'«';
+ const L=$('list');L.innerHTML='';
+ ais.forEach(ai=>{
+  const on=aktif&&aktif.ai===ai.id;
+  const akun=ai.akun.find(a=>on&&a.id===aktif.akun)||ai.akun[0];
+  const row=document.createElement('div');row.className='row';
+  const b=document.createElement('button');b.className='ai'+(on?' on':'');b.title=ai.nama;
+  b.innerHTML='<span class="bdg"></span><span class="teks"><b></b><small></small></span>';
+  b.querySelector('.bdg').textContent=ai.nama[0].toUpperCase();
+  b.querySelector('b').textContent=ai.nama;b.querySelector('small').textContent=akun.nama;
+  b.onclick=()=>buka(ai,akun.id);row.append(b);
+  const d=document.createElement('button');d.className='dd';d.textContent='▾';
+  d.onclick=e=>{e.stopPropagation();menu(ai,row)};row.append(d);L.append(row);
+ });
+}
+function menu(ai,row){
+ const o=row.querySelector('.menu');document.querySelectorAll('.menu').forEach(m=>m.remove());if(o)return;
+ const m=document.createElement('div');m.className='menu';
+ ai.akun.forEach(a=>{const d=document.createElement('div');d.textContent=a.nama;d.onclick=()=>buka(ai,a.id);m.append(d)});
+ const t=document.createElement('input');t.placeholder='+ Tambah akun (tekan Enter)';
+ t.onkeydown=e=>{if(e.key==='Enter'&&t.value.trim()){const id=ai.id+'_'+Date.now();ai.akun.push({id,nama:t.value.trim()});simpan();buka(ai,id)}};
+ m.append(t);row.append(m);t.focus();
+}
+$('lp').onclick=()=>{lipat=!lipat;localStorage.setItem('lipat',lipat?'1':'0');inv('atur_sidebar',{lebar:lipat?64:250});render()};
+$('bp').onclick=()=>{if(localStorage.getItem('panel')==='0'){localStorage.setItem('panel','1');inv('buka_panel',{tab:'prompt'})}else{localStorage.setItem('panel','0');inv('tutup_panel')}};
+$('bs').onclick=()=>{localStorage.setItem('panel','1');inv('buka_panel',{tab:'pengaturan'})};
+$('ba').onclick=()=>{$('form').style.display='flex'};
+$('fs').onclick=()=>{const n=$('fn').value.trim();let u=$('fu').value.trim();if(!n||!u)return;if(!/^https?:\/\//i.test(u))u='https://'+u;const id='ai_'+Date.now();ais.push({id,nama:n,url:u,akun:[{id:id+'_1',nama:'Akun 1'}]});simpan();$('fn').value=$('fu').value='';$('form').style.display='none';render()};
+render();inv('atur_sidebar',{lebar:lipat?64:250});
+if(localStorage.getItem('panel')==='0')inv('tutup_panel');
+const a0=ais.find(x=>aktif&&x.id===aktif.ai)||ais[0];
+buka(a0,aktif&&aktif.ai===a0.id?aktif.akun:a0.akun[0].id);
+</script></body></html>
