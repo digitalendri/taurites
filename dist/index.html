@@ -88,12 +88,13 @@
 
   <script>
     // --- DATA AI ---
-    let daftarAI = [
+    let daftarAI = JSON.parse(localStorage.getItem('daftarAI') || 'null') || [
       { id: 'dola', nama: 'Dola AI', url: 'https://dola.com', akun: [{ id: 'dola_1', nama: 'Akun 1' }] },
       { id: 'chatgpt', nama: 'ChatGPT', url: 'https://chatgpt.com', akun: [{ id: 'chatgpt_1', nama: 'Akun 1' }] }
     ];
 
     let aiAktif = null;
+    function simpanDaftar() { localStorage.setItem('daftarAI', JSON.stringify(daftarAI)); }
 
     function renderSidebar() {
       const list = document.getElementById('ai-list');
@@ -156,6 +157,7 @@
         if (namaBaru) {
           const idBaru = ai.id + '_' + Date.now();
           ai.akun.push({ id: idBaru, nama: namaBaru });
+          simpanDaftar();
           bukaAkun(ai, idBaru);
         }
         menu.remove();
@@ -181,6 +183,7 @@
       
       const idBaru = 'ai_' + Date.now();
       daftarAI.push({ id: idBaru, nama: nama, url: url, akun: [{ id: idBaru + '_1', nama: 'Akun 1' }] });
+      simpanDaftar();
       
       document.getElementById('new-ai-name').value = '';
       document.getElementById('new-ai-url').value = '';
@@ -217,7 +220,7 @@
       document.getElementById('prompt-panel').style.display = 'none';
       // Mengirim perintah ke Rust untuk melebarkan WebView AI
       if (window.__TAURI__) {
-        window.__TAURI__.core.invoke('atur_lebar_ai', { lebar: 980.0 });
+        window.__TAURI__.core.invoke('atur_lebar_ui', { lebar: 220.0 });
       }
     }
 
