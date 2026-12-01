@@ -1,4 +1,4 @@
-name: Tes Tauri
+name: Build Tauri App
 
 on:
   workflow_dispatch:
@@ -13,16 +13,25 @@ jobs:
         with:
           node-version: 22
 
-      - name: Pasang dependensi
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install dependencies
         run: npm install
 
-      - name: Buat ikon dari icon.png
+      - name: Buat folder dist dan salin index.html
+        run: |
+          mkdir dist
+          copy index.html dist\index.html
+
+      - name: Generate Icon
         run: npx tauri icon icon.png
 
-      - name: Build (tanpa installer)
+      - name: Build EXE
         run: npx tauri build --no-bundle
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
         with:
-          name: tauri-tes
+          name: Tauri-MenuAI
           path: src-tauri/target/release/tauri-tes.exe
