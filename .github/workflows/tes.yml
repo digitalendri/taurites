@@ -19,9 +19,6 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Salin index.html ke folder dist
-        run: copy index.html dist\index.html
-
       - name: Generate Icon
         run: npx tauri icon icon.png
 
