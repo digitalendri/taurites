@@ -1,7 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use tauri::{
-    window::WindowBuilder, webview::WebviewBuilder, LogicalPosition, LogicalSize, Manager, WebviewUrl,
+    window::WindowBuilder, webview::WebviewBuilder, LogicalPosition, LogicalSize, Manager, WebviewUrl, WindowEvent,
 };
 
 fn main() {
@@ -11,13 +11,13 @@ fn main() {
         .setup(|app| {
             let base = app.path().app_data_dir()?;
 
-            // 1. Jendela Utama (Kiri: UI, Kanan: Kosong untuk AI)
+            // 1. Jendela Utama (Hanya untuk UI)
             let window = WindowBuilder::new(app, "main")
-                .title("Menu AI - Tauri")
-                .inner_size(1200.0, 750.0)
+                .title("Menu AI")
+                .inner_size(350.0, 750.0) // Hanya selebar sidebar
+                .resizable(false)
                 .build()?;
 
-            // Webview UI di sebelah kiri
             let ui_webview = WebviewBuilder::new("ui", WebviewUrl::App("index.html".into()))
                 .data_directory(base.join("ui_data"));
             
@@ -29,39 +29,50 @@ fn main() {
 
             Ok(())
         })
+        .on_window_event(|window, event| {
+            // Saat jendela utama digeser, geser juga jendela AI
+            if let WindowEvent::Moved(pos) = event {
+                if window.label() == "main" {
+                    if let Some(ai_win) = window.app_handle().get_window("ai_window") {
+                        let _ = ai_win.set_position(tauri::PhysicalPosition::new(pos.x + 350, pos.y));
+                    }
+                }
+            }
+        })
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
 
 #[tauri::command]
-fn buka_ai(url: String, akun_id: String, window: tauri::Window) -> Result<(), String> {
-    let base = window.app_handle().path().app_data_dir().unwrap();
-    let view_name = format!("ai_{}", akun_id);
+fn buka_ai(url: String, akun_id: String, app: tauri::AppHandle) -> Result<(), String> {
+    let base = app.path().app_data_dir().unwrap();
+    let view_name = format!("ai_window_{}", akun_id);
 
-    // Jika WebView belum ada, buat baru
-    if window.get_webview(&view_name).is_none() {
-        let webview = WebviewBuilder::new(&view_name, WebviewUrl::External(url.parse().unwrap()))
-            .data_directory(base.join(&view_name))
-            .on_navigation(|_| true);
-
-        // Tambahkan WebView ke Jendela Utama
-        window.add_child(
-            webview,
-            LogicalPosition::new(350.0, 0.0), // Posisi di kanan UI
-            LogicalSize::new(850.0, 750.0),
-        ).map_err(|e| e.to_string())?;
+    // Cek apakah jendela AI untuk akun ini sudah ada
+    if let Some(win) = app.get_window(&view_name) {
+        let _ = win.show();
+        let _ = win.set_focus();
+        return Ok(());
     }
 
-    // Sembunyikan semua WebView yang berawalan "ai_", lalu tampilkan yang dipilih
-    for wv in window.webviews() {
-        if wv.label().starts_with("ai_") {
-            if wv.label() == view_name {
-                let _ = wv.set_position(LogicalPosition::new(350.0, 0.0));
-                let _ = wv.set_size(LogicalSize::new(850.0, 750.0));
-                let _ = wv.show();
-            } else {
-                let _ = wv.hide();
-            }
+    // Dapatkan posisi jendela utama
+    let main_win = app.get_window("main").unwrap();
+    let pos = main_win.outer_position().unwrap_or(tauri::PhysicalPosition::new(0, 0));
+
+    // Buat jendela baru untuk AI
+    let ai_window = WindowBuilder::new(&app, &view_name, WebviewUrl::External(url.parse().unwrap()))
+        .title("AI")
+        .inner_size(850.0, 750.0)
+        .position((pos.x + 350) as f64, pos.y as f64)
+        .decorations(false) // Tanpa border, menyatu dengan UI
+        .data_directory(base.join(&view_name))
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    // Sembunyikan jendela AI lain
+    for (label, win) in app.windows() {
+        if label.starts_with("ai_window_") && label != view_name {
+            let _ = win.hide();
         }
     }
 
