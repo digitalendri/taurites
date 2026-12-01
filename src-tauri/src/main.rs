@@ -1,13 +1,19 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use std::sync::Mutex;
+use std::collections::HashMap;
 use tauri::{
     webview::WebviewBuilder, window::WindowBuilder, LogicalPosition, LogicalSize, Manager,
-    WebviewUrl,
+    WebviewUrl, Webview,
 };
+
+// Menyimpan daftar WebView AI yang sedang aktif
+struct WebviewManager(Mutex<HashMap<String, Webview>>);
 
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .manage(WebviewManager(Mutex::new(HashMap::new())))
         .invoke_handler(tauri::generate_handler![ganti_akun])
         .setup(|app| {
             let base = app.path().app_data_dir()?;
@@ -35,12 +41,19 @@ fn main() {
 
 // Perintah dari UI untuk membuka/mengganti akun
 #[tauri::command]
-fn ganti_akun(url: String, akun_id: String, window: tauri::Window) -> Result<(), String> {
+fn ganti_akun(
+    url: String, 
+    akun_id: String, 
+    window: tauri::Window,
+    manager: tauri::State<'_, WebviewManager>
+) -> Result<(), String> {
     let base = window.app_handle().path().app_data_dir().unwrap();
     let view_name = format!("ai_{}", akun_id);
+    
+    let mut views = manager.0.lock().unwrap();
 
     // 1. Buat WebView baru jika belum ada
-    if window.get_webview(&view_name).is_none() {
+    if !views.contains_key(&view_name) {
         let webview = WebviewBuilder::new(&view_name, WebviewUrl::External(url.parse().unwrap()))
             .data_directory(base.join(&view_name)) // Folder data terpisah
             .on_navigation(|_| true); // Izinkan Google Login
@@ -50,18 +63,19 @@ fn ganti_akun(url: String, akun_id: String, window: tauri::Window) -> Result<(),
             LogicalPosition::new(350.0, 0.0),
             LogicalSize::new(850.0, 750.0),
         ).map_err(|e| e.to_string())?;
+
+        // Simpan ke memori setelah berhasil ditambahkan
+        if let Some(wv) = window.get_webview(&view_name) {
+            views.insert(view_name.clone(), wv);
+        }
     }
 
     // 2. Sembunyikan yang lain, tampilkan yang dipilih
-    // PERBAIKAN: webviews() mengembalikan Vec langsung, bukan Option
-    let all_webviews = window.webviews();
-    for (label, wv) in all_webviews {
-        if label.starts_with("ai_") {
-            if label == view_name {
-                let _ = wv.show();
-            } else {
-                let _ = wv.hide();
-            }
+    for (label, wv) in views.iter() {
+        if label == &view_name {
+            let _ = wv.show();
+        } else {
+            let _ = wv.hide();
         }
     }
 
