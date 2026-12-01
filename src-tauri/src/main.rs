@@ -55,16 +55,15 @@ fn ganti_akun(
     // 1. Buat WebView baru jika belum ada
     if !views.contains_key(&view_name) {
         let webview = WebviewBuilder::new(&view_name, WebviewUrl::External(url.parse().unwrap()))
-            .data_directory(base.join(&view_name)) // Folder data terpisah
-            .on_navigation(|_| true); // Izinkan Google Login
+            .data_directory(base.join(&view_name))
+            .on_navigation(|_| true);
 
         window.add_child(
             webview,
-            LogicalPosition::new(350.0, 0.0),
-            LogicalSize::new(850.0, 750.0),
+            LogicalPosition::new(350.0, 0.0), // Posisi X=350 (setelah sidebar)
+            LogicalSize::new(850.0, 750.0),   // Sisa lebar layar
         ).map_err(|e| e.to_string())?;
 
-        // Simpan ke memori setelah berhasil ditambahkan
         if let Some(wv) = window.get_webview(&view_name) {
             views.insert(view_name.clone(), wv);
         }
@@ -74,6 +73,9 @@ fn ganti_akun(
     for (label, wv) in views.iter() {
         if label == &view_name {
             let _ = wv.show();
+            // Pastikan posisinya benar setiap kali ditampilkan
+            let _ = wv.set_position(LogicalPosition::new(350.0, 0.0));
+            let _ = wv.set_size(LogicalSize::new(850.0, 750.0));
         } else {
             let _ = wv.hide();
         }
