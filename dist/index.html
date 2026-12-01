@@ -76,7 +76,7 @@ $('bp').onclick=()=>{if(localStorage.getItem('panel')==='0'){localStorage.setIte
 $('bs').onclick=()=>{localStorage.setItem('panel','1');inv('buka_panel',{tab:'pengaturan'})};
 $('ba').onclick=()=>{$('form').style.display='flex'};
 $('fs').onclick=()=>{const n=$('fn').value.trim();let u=$('fu').value.trim();if(!n||!u)return;if(!/^https?:\/\//i.test(u))u='https://'+u;const id='ai_'+Date.now();ais.push({id,nama:n,url:u,akun:[{id:id+'_1',nama:'Akun 1'}]});simpan();$('fn').value=$('fu').value='';$('form').style.display='none';render()};
-render();inv('atur_sidebar',{lebar:lipat?64:250});
+render();inv('atur_sidebar',{lebar:lipat?64:250});inv('siap');
 if(localStorage.getItem('panel')==='0')inv('tutup_panel');
 const a0=ais.find(x=>aktif&&x.id===aktif.ai)||ais[0];
 buka(a0,aktif&&aktif.ai===a0.id?aktif.akun:a0.akun[0].id);

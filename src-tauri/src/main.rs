@@ -1,8 +1,12 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use std::sync::{
-    atomic::{AtomicU32, Ordering::Relaxed},
-    Mutex,
+use std::{
+    fs,
+    sync::{
+        atomic::{AtomicU32, Ordering::Relaxed},
+        Mutex,
+    },
+    time::Duration,
 };
 use tauri::{
     webview::WebviewBuilder, window::WindowBuilder, LogicalPosition as Pos, LogicalSize as Size,
@@ -59,13 +63,14 @@ fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             buka_ai, atur_sidebar, buka_panel, tutup_panel, isi_prompt, terapkan_tema,
-            segarkan_side
+            segarkan_side, siap
         ])
         .setup(|app| {
             let base = app.path().app_data_dir()?;
             let window = WindowBuilder::new(app, "main")
                 .title("Menu AI")
                 .inner_size(1280.0, 780.0)
+                .visible(false) // tampil setelah UI siap, tanpa layar putih kosong
                 .build()?;
             // Dua webview UI (kiri & kanan) berbagi folder data yang sama -> localStorage sama
             for (label, file) in [("side", "index.html"), ("panel", "panel.html")] {
@@ -74,6 +79,23 @@ fn main() {
                 window.add_child(wb, Pos::new(0.0, 0.0), Size::new(300.0, 780.0))?;
             }
             relayout(&window);
+
+            // Langsung muat AI/akun terakhir (paralel dengan UI), tak perlu menunggu JS sidebar
+            if let Ok(txt) = fs::read_to_string(base.join("terakhir.json")) {
+                if let Ok(v) = serde_json::from_str::<serde_json::Value>(&txt) {
+                    if let (Some(u), Some(a)) = (v["url"].as_str(), v["akun"].as_str()) {
+                        let _ = bikin_ai(app.handle(), &window, u, a);
+                    }
+                }
+            }
+
+            // Cadangan: kalau UI tak memanggil siap(), jendela tetap ditampilkan setelah 4 detik
+            let w2 = window.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_secs(4));
+                let _ = w2.show();
+            });
+
             let w = window.clone();
             window.on_window_event(move |e| {
                 if let WindowEvent::Resized(_) = e {
@@ -86,10 +108,8 @@ fn main() {
         .expect("error while running tauri application");
 }
 
-// Satu akun = satu webview dengan folder data (cookie) sendiri. Harus async di Windows.
-#[tauri::command]
-async fn buka_ai(url: String, akun_id: String, app: tauri::AppHandle) -> Result<(), String> {
-    let window = jendela(&app)?;
+// Satu akun = satu webview dengan folder data (cookie) sendiri.
+fn bikin_ai(app: &tauri::AppHandle, window: &tauri::Window, url: &str, akun_id: &str) -> Result<(), String> {
     let label = format!("ai_{}", akun_id);
     if window.get_webview(&label).is_none() {
         let base = app.path().app_data_dir().map_err(|e| e.to_string())?;
@@ -101,8 +121,29 @@ async fn buka_ai(url: String, akun_id: String, app: tauri::AppHandle) -> Result<
             .map_err(|e| e.to_string())?;
     }
     *AKTIF.lock().unwrap() = label;
-    relayout(&window);
+    relayout(window);
     Ok(())
+}
+
+// Harus async: membuat webview dari perintah sinkron bisa membuat app macet di Windows.
+#[tauri::command]
+async fn buka_ai(url: String, akun_id: String, app: tauri::AppHandle) -> Result<(), String> {
+    let window = jendela(&app)?;
+    bikin_ai(&app, &window, &url, &akun_id)?;
+    if let Ok(base) = app.path().app_data_dir() {
+        let _ = fs::create_dir_all(&base);
+        let _ = fs::write(
+            base.join("terakhir.json"),
+            serde_json::json!({ "url": url, "akun": akun_id }).to_string(),
+        );
+    }
+    Ok(())
+}
+
+// Dipanggil sidebar setelah tampilannya selesai digambar
+#[tauri::command]
+async fn siap(app: tauri::AppHandle) -> Result<(), String> {
+    jendela(&app)?.show().map_err(|e| e.to_string())
 }
 
 #[tauri::command]
