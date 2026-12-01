@@ -1,1 +1,82 @@
-<!doctype html><html><head><meta charset="utf-8"><title>tes</title></head><body>tes</body></html>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Menu AI</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; display: flex; height: 100vh; font-family: system-ui, sans-serif; background: #fff; overflow: hidden; }
+  
+  /* Sidebar Kiri */
+  .sidebar { width: 240px; border-right: 1px solid #ddd; padding: 15px; display: flex; flex-direction: column; gap: 8px; }
+  .sidebar h2 { margin: 0 0 10px; font-size: 18px; }
+  .ai-btn { padding: 10px; border: 1px solid #ccc; border-radius: 8px; background: #fff; cursor: pointer; text-align: left; font-weight: bold; }
+  .ai-btn:hover { background: #f0f0f0; }
+  .ai-btn.active { background: #d9efe8; border-color: #0e7c66; }
+  .settings-btn { margin-top: auto; padding: 10px; cursor: pointer; background: #eee; border: none; border-radius: 6px; }
+  
+  /* Panel Kanan (Prompt) */
+  .panel { flex: 1; border-left: 1px solid #ddd; padding: 15px; display: flex; flex-direction: column; }
+  .panel h2 { margin: 0 0 10px; font-size: 16px; }
+  .prompt-item { padding: 10px; border: 1px solid #eee; border-radius: 8px; margin-bottom: 8px; cursor: pointer; background: #fafafa; font-size: 13px; }
+  .prompt-item:hover { background: #eef; }
+  .add-prompt { display: flex; flex-direction: column; gap: 5px; margin-top: auto; }
+  .add-prompt input, .add-prompt textarea { padding: 8px; border: 1px solid #ccc; border-radius: 6px; font-family: inherit; }
+  .add-prompt button { padding: 8px; background: #0e7c66; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+</style>
+</head>
+<body>
+  <div class="sidebar">
+    <h2>Menu AI</h2>
+    <button class="ai-btn active" onclick="bukaAI('https://dola.ai', this)">Dola AI</button>
+    <button class="ai-btn" onclick="bukaAI('https://chatgpt.com', this)">ChatGPT</button>
+    <button class="ai-btn" onclick="bukaAI('https://claude.ai', this)">Claude</button>
+    <button class="settings-btn">⚙️ Pengaturan</button>
+  </div>
+
+  <div class="panel">
+    <h2>Kumpulan Prompt</h2>
+    <div id="prompt-list"></div>
+    <div class="add-prompt">
+      <input type="text" id="pt-title" placeholder="Judul Prompt">
+      <textarea id="pt-content" rows="2" placeholder="Isi Prompt"></textarea>
+      <button onclick="simpanPrompt()">+ Tambah prompt</button>
+    </div>
+  </div>
+
+  <script>
+    // --- Logika Ganti AI ---
+    function bukaAI(url, btn) {
+      document.querySelectorAll('.ai-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      // Mengirim perintah ke Rust untuk mengganti URL di WebView tengah
+      window.__TAURI__.core.invoke('ganti_ai', { url: url });
+    }
+
+    // --- Logika Prompt ---
+    let prompts = JSON.parse(localStorage.getItem('prompts') || '[]');
+    function renderPrompts() {
+      const list = document.getElementById('prompt-list');
+      list.innerHTML = '';
+      prompts.forEach(p => {
+        const div = document.createElement('div');
+        div.className = 'prompt-item';
+        div.innerHTML = `<b>${p.t}</b><br><span style="color:#555">${p.x}</span>`;
+        div.onclick = () => { navigator.clipboard.writeText(p.x); alert('Tersalin!'); };
+        list.appendChild(div);
+      });
+    }
+    function simpanPrompt() {
+      const t = document.getElementById('pt-title').value;
+      const x = document.getElementById('pt-content').value;
+      if(!t || !x) return alert('Isi semua!');
+      prompts.push({ t, x });
+      localStorage.setItem('prompts', JSON.stringify(prompts));
+      document.getElementById('pt-title').value = '';
+      document.getElementById('pt-content').value = '';
+      renderPrompts();
+    }
+    renderPrompts();
+  </script>
+</body>
+</html>
