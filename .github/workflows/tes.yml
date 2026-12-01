@@ -19,9 +19,8 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Buat folder dist dan salin index.html
+            - name: Salin index.html ke folder dist
         run: |
-          mkdir dist
           copy index.html dist\index.html
 
       - name: Generate Icon
