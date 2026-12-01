@@ -8,7 +8,7 @@ use tauri::{
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![buka_ai])
+        .invoke_handler(tauri::generate_handler![buka_ai, atur_lebar_ai])
         .setup(|app| {
             let base = app.path().app_data_dir()?;
 
@@ -28,7 +28,7 @@ fn main() {
                 LogicalSize::new(350.0, 750.0),
             )?;
 
-            // 3. WebView Kanan (AI) - LANGSUNG DIBUAT SAAT APLIKASI DIBUKA
+            // 3. WebView Kanan (AI)
             let ai_webview = WebviewBuilder::new("ai", WebviewUrl::External("https://dola.com".parse().unwrap()))
                 .data_directory(base.join("ai_data"))
                 .on_navigation(|_| true);
@@ -47,9 +47,19 @@ fn main() {
 
 #[tauri::command]
 fn buka_ai(url: String, akun_id: String, window: tauri::Window) -> Result<(), String> {
-    // Cari WebView AI yang sudah ada, lalu ganti URL-nya
     if let Some(webview) = window.get_webview("ai") {
+        // Sembunyikan dulu agar tidak berkedip, lalu arahkan ke URL baru
         let _ = webview.navigate(url.parse().unwrap());
+        return Ok(());
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn atur_lebar_ai(lebar: f64, window: tauri::Window) -> Result<(), String> {
+    if let Some(webview) = window.get_webview("ai") {
+        let _ = webview.set_position(LogicalPosition::new(350.0, 0.0));
+        let _ = webview.set_size(LogicalSize::new(lebar, 750.0));
         return Ok(());
     }
     Ok(())
