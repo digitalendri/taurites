@@ -29,7 +29,7 @@ fn main() {
             )?;
 
             // 3. Webview Tengah: Area AI (Mulai dengan Dola)
-            let ai_webview = WebviewBuilder::new("ai", WebviewUrl::External("https://dola.ai".parse().unwrap()))
+            let ai_webview = WebviewBuilder::new("ai", WebviewUrl::External("https://www.dola.com/chat".parse().unwrap()))
                 .data_directory(base.join("ai_data"));
 
             window.add_child(
