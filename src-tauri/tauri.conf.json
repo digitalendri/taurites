@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "tauri-tes",
-  "version": "0.2.0",
-  "identifier": "com.menuai.tauritest",
+  "productName": "Ruang AI",
+  "version": "0.3.0",
+  "identifier": "com.ruangai.desktop",
   "build": { "frontendDist": "../dist" },
   "app": {
     "windows": [],

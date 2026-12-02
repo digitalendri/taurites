@@ -68,7 +68,7 @@ fn main() {
         .setup(|app| {
             let base = app.path().app_data_dir()?;
             let window = WindowBuilder::new(app, "main")
-                .title("Menu AI")
+                .title("Ruang AI")
                 .inner_size(1280.0, 780.0)
                 .visible(false) // tampil setelah UI siap, tanpa layar putih kosong
                 .build()?;
