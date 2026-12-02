@@ -18,7 +18,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "GANTI_DENGAN_PUBLIC_KEY",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDJGMDdCM0QzMTFBQkJBNUYKUldSZnVxc1IwN01ITHpIb1hrSk1iNUFhUzFZc1owcUhtVjZOWGdyZlU1Y0Q3amhhN1U5S3VPd1kK",
       "endpoints": ["https://github.com/digitalendri/taurites/releases/latest/download/latest.json"],
       "windows": { "installMode": "passive" }
     }
