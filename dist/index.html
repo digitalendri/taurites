@@ -34,6 +34,7 @@ h1{margin:0;font-size:22px}
 #upd{border:1px solid var(--g);border-radius:10px;padding:8px;background:var(--card);font-size:12px;flex-direction:column;gap:6px}.ac2{display:flex;gap:6px}
 .pb{height:8px;border-radius:6px;background:var(--bd);overflow:hidden}.pb i{display:block;height:100%;width:0;background:var(--g)}
 #ov{position:fixed;inset:0;background:#0007;z-index:50;display:flex;align-items:flex-end;padding:8px}.sheet{width:100%;max-height:88%;overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}.sh{display:flex;justify-content:space-between;align-items:center}.sheet input{padding:8px;border:1px solid var(--bd);border-radius:8px;background:transparent;color:inherit;width:100%}.sheet .ar{display:flex;align-items:center;gap:4px;padding:4px 0;border-bottom:1px solid var(--bd)}.sheet .ar span{flex:1;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sheet button{border:1px solid var(--bd);border-radius:8px;background:transparent;padding:6px 10px}.sheet .ic{width:34px;height:34px;padding:0}.sheet .pr{flex:none;height:auto;padding:8px;background:var(--g);color:#fff;border-color:var(--g)}
+.sheet .pil{text-align:left;padding:10px}.sheet .pil.on{border-color:var(--g);color:var(--g);font-weight:700}.sheet .lnk{border:0;color:var(--mut);font-size:12px;text-decoration:underline;padding:4px}
 </style></head><body>
 <div class="top"><h1>Ruang AI</h1><button class="ic" id="lp" title="Lipat sidebar">«</button></div>
 <div class="bar"><button class="pr" id="bp" title="Prompt">Prompt</button><button class="ic" id="bs" title="Pengaturan">⚙</button><button class="ic" id="br" title="Muat ulang halaman">↻</button></div>
@@ -46,11 +47,11 @@ const inv=(c,a)=>window.__TAURI__?window.__TAURI__.core.invoke(c,a||{}):Promise.
 const DEF=[["ChatGPT","chatgpt.com"],["Claude","claude.ai"],["Gemini","gemini.google.com"],["Grok","grok.com"],["Copilot","copilot.microsoft.com"],["Perplexity","perplexity.ai"],["DeepSeek","chat.deepseek.com"],["Dola AI","dola.com"]].map(([n,u],i)=>({id:"ai"+i,nama:n,url:"https://"+u,akun:[{id:"ai"+i+"_1",nama:"Akun 1"}]}));
 let ais=JSON.parse(localStorage.getItem('daftarAI')||'[]');
 if(!localStorage.getItem('defMerged')){DEF.forEach(d=>{if(!ais.some(a=>a.nama.toLowerCase()===d.nama.toLowerCase()))ais.push(d)});localStorage.setItem('defMerged','1')}
+if(!ais.length)ais=DEF.slice();
 let aktif=JSON.parse(localStorage.getItem('aktif')||'null'),lipat=localStorage.getItem('lipat')==='1';
 document.documentElement.dataset.tema=localStorage.getItem('tema')||'terang';
 const simpan=()=>localStorage.setItem('daftarAI',JSON.stringify(ais));
 simpan();
-let drag=null;
 function buka(ai,akun){aktif={ai:ai.id,akun};localStorage.setItem('aktif',JSON.stringify(aktif));render();inv('buka_ai',{url:ai.url,akunId:akun})}
 function render(){
  document.body.classList.toggle('lipat',lipat);$('lp').textContent=lipat?'»':'«';
@@ -59,13 +60,7 @@ function render(){
   const on=aktif&&aktif.ai===ai.id;
   const akun=ai.akun.find(a=>on&&a.id===aktif.akun)||ai.akun[0];
   const row=document.createElement('div');row.className='row';
-  row.draggable=!lipat;
-  row.ondragstart=e=>{drag=idx;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(idx));row.style.opacity='.4'};
-  row.ondragend=()=>{row.style.opacity=''};
-  row.ondragover=e=>{e.preventDefault();row.style.boxShadow='0 -3px 0 var(--g)'};
-  row.ondragleave=()=>{row.style.boxShadow=''};
-  row.ondrop=e=>{e.preventDefault();row.style.boxShadow='';if(drag!==null&&drag!==idx){const[a]=ais.splice(drag,1);ais.splice(idx,0,a);simpan()}drag=null;render()};
-  const b=document.createElement('button');b.className='ai'+(on?' on':'');b.title=ai.nama+' (seret untuk mengurutkan)';
+  const b=document.createElement('button');b.className='ai'+(on?' on':'');b.title=ai.nama;
   b.innerHTML='<span class="bdg"></span><span class="teks"><b></b><small></small></span>';
   b.querySelector('.bdg').textContent=ai.nama[0].toUpperCase();
   b.querySelector('b').textContent=ai.nama;b.querySelector('small').textContent=akun.nama;
@@ -77,40 +72,20 @@ function render(){
 function closeSheet(){const o=$('ov');if(o)o.remove()}
 function sheet(){closeSheet();const ov=document.createElement('div');ov.id='ov';ov.onclick=e=>{if(e.target===ov)closeSheet()};const sh=document.createElement('div');sh.className='sheet';ov.append(sh);document.body.append(ov);return sh}
 function kepala(sh,judul){const hd=document.createElement('div');hd.className='sh';const b=document.createElement('b');b.textContent=judul;const x=document.createElement('button');x.className='ic';x.textContent='✕';x.title='Tutup';x.onclick=closeSheet;hd.append(b,x);sh.append(hd)}
-function ganti(el,teks,cb){const i=document.createElement('input');i.value=teks;el.replaceWith(i);i.focus();i.select();i.onkeydown=e=>{if(e.key==='Enter'&&i.value.trim())cb(i.value.trim());if(e.key==='Escape')render()}}
-function hapusAkun(ai,a){inv('hapus_akun',{akunId:a.id});ai.akun=ai.akun.filter(x=>x.id!==a.id);simpan();if(aktif&&aktif.akun===a.id)buka(ai,ai.akun[0].id);else render()}
-function hapusAI(ai){closeSheet();ai.akun.forEach(a=>inv('hapus_akun',{akunId:a.id}));ais=ais.filter(x=>x.id!==ai.id);if(!ais.length)ais=DEF.slice();simpan();if(!aktif||aktif.ai===ai.id)buka(ais[0],ais[0].akun[0].id);else render()}
-function dua(b,fn){b.onclick=e=>{e.stopPropagation();if(b.dataset.y!=='1'){b.dataset.y='1';b.textContent='Yakin?';return}fn()}}
 function inp(v,ph){const i=document.createElement('input');i.value=v||'';i.placeholder=ph;return i}
 function url2(u){return /^https?:\/\//i.test(u)?u:'https://'+u}
-function kelola(ai){
- const sh=sheet();
- const draw=()=>{
-  sh.innerHTML='';kepala(sh,ai.nama);
-  ai.akun.forEach(a=>{
-   const d=document.createElement('div');d.className='ar';
-   const n=document.createElement('span');n.textContent=a.nama;n.onclick=()=>{closeSheet();buka(ai,a.id)};
-   const e=document.createElement('button');e.textContent='✎';e.title='Ganti nama akun';
-   e.onclick=()=>ganti(n,a.nama,v=>{a.nama=v;simpan();render();draw()});
-   d.append(n,e);
-   if(ai.akun.length>1){const x=document.createElement('button');x.textContent='✕';x.title='Hapus akun';dua(x,()=>{hapusAkun(ai,a);draw()});d.append(x)}
-   sh.append(d)});
-  const t=inp('','+ Tambah akun (tekan Enter)');
-  t.onkeydown=e=>{if(e.key==='Enter'&&t.value.trim()){const id=ai.id+'_'+Date.now();ai.akun.push({id,nama:t.value.trim()});simpan();closeSheet();buka(ai,id)}};
-  sh.append(t);
-  const h=document.createElement('b');h.textContent='Edit AI';h.style.fontSize='12px';sh.append(h);
-  const en=inp(ai.nama,'Nama AI'),eu=inp(ai.url,'URL');
-  const sv=document.createElement('button');sv.className='pr';sv.textContent='Simpan perubahan';
-  sv.onclick=()=>{const n=en.value.trim(),u=eu.value.trim();if(!n||!u)return;const baru=url2(u),beda=baru!==ai.url;ai.nama=n;ai.url=baru;simpan();if(beda)ai.akun.forEach(a=>inv('ganti_url',{url:baru,akunId:a.id}));render();draw()};
-  sh.append(en,eu,sv);
-  const r=document.createElement('div');r.className='ar';
-  const pindah=k=>{const i=ais.indexOf(ai),j=i+k;if(j<0||j>=ais.length)return;[ais[i],ais[j]]=[ais[j],ais[i]];simpan();render()};
-  const up=document.createElement('button');up.textContent='↑ Naik';up.onclick=()=>pindah(-1);
-  const dn=document.createElement('button');dn.textContent='↓ Turun';dn.onclick=()=>pindah(1);
-  const hp=document.createElement('button');hp.textContent='Hapus AI';dua(hp,()=>hapusAI(ai));
-  r.append(up,dn,hp);sh.append(r);
- };
- draw();
+function pilihAkun(ai){
+ const sh=sheet();kepala(sh,ai.nama);
+ const cur=aktif&&aktif.ai===ai.id?aktif.akun:ai.akun[0].id;
+ ai.akun.forEach(a=>{
+  const b=document.createElement('button');b.className='pil'+(a.id===cur?' on':'');
+  b.textContent=(a.id===cur?'✓ ':'')+a.nama;b.onclick=()=>{closeSheet();buka(ai,a.id)};sh.append(b)});
+ const t=inp('','+ Tambah akun (tekan Enter)');
+ t.onkeydown=e=>{if(e.key==='Enter'&&t.value.trim()){const id=ai.id+'_'+Date.now();ai.akun.push({id,nama:t.value.trim()});simpan();closeSheet();buka(ai,id)}};
+ sh.append(t);
+ const k=document.createElement('button');k.className='lnk';k.textContent='Edit, hapus, urutkan: buka Pengaturan';
+ k.onclick=()=>{closeSheet();localStorage.setItem('panel','1');inv('buka_panel',{tab:'pengaturan'})};
+ sh.append(k);
 }
 function tambahAI(){
  const sh=sheet();kepala(sh,'Tambah AI');
@@ -120,7 +95,7 @@ function tambahAI(){
  s.onclick=simp;u.onkeydown=e=>{if(e.key==='Enter')simp()};
  sh.append(n,u,s);n.focus();
 }
-function menu(ai){kelola(ai)}
+function menu(ai){pilihAkun(ai)}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 $('lp').onclick=()=>{lipat=!lipat;localStorage.setItem('lipat',lipat?'1':'0');inv('atur_sidebar',{lebar:lipat?64:250});render()};
 $('bp').onclick=()=>{if(localStorage.getItem('panel')==='0'){localStorage.setItem('panel','1');inv('buka_panel',{tab:'prompt'})}else{localStorage.setItem('panel','0');inv('tutup_panel')}};

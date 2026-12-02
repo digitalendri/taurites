@@ -20,6 +20,7 @@ input,textarea{font:inherit;padding:8px;border:1px solid var(--bd);border-radius
 h3{margin:6px 0 0;font-size:13px;color:var(--mut)}
 .mut{color:var(--mut);font-size:12px}
 .pb{height:8px;border-radius:6px;background:var(--bd);overflow:hidden;margin-top:6px}.pb i{display:block;height:100%;background:var(--g)}
+.kc{border:1px solid var(--bd);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px}.kh{display:flex;align-items:center;gap:6px;cursor:pointer}.kh .hg{cursor:grab;color:var(--mut)}.kh b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kb{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--bd);padding-top:6px}.kr{display:flex;align-items:center;gap:4px}.kr span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sm{border:1px solid var(--bd);border-radius:8px;background:transparent;padding:3px 8px;font-size:12px}.sm.d{color:#d33}
 </style></head><body>
 <div class="head"><button class="tab on" id="k-prompt" onclick="setTab('prompt')">Prompt</button><button class="tab" id="k-set" onclick="setTab('pengaturan')">Pengaturan</button><button class="x" id="cl" title="Tutup">✕</button></div>
 <div class="sec" id="t-prompt" style="display:flex">
@@ -30,6 +31,7 @@ h3{margin:6px 0 0;font-size:13px;color:var(--mut)}
 </div>
 <div class="sec" id="t-set" style="display:none;overflow-y:auto">
  <h3>Tema</h3><div class="ac"><button class="b" data-t="terang">Terang</button><button class="b" data-t="gelap">Gelap</button></div>
+ <h3>Kelola AI &amp; akun</h3><div class="mut">Seret kartu untuk mengurutkan. Klik kartu untuk membuka isinya.</div><div id="kl" style="display:flex;flex-direction:column;gap:8px"></div>
  <h3>Cadangan (prompt + daftar AI)</h3>
  <button class="b" id="cp">Salin cadangan</button>
  <textarea id="bk" rows="4" placeholder="Tempel cadangan di sini untuk impor"></textarea>
@@ -50,7 +52,7 @@ document.documentElement.dataset.tema=localStorage.getItem('tema')||'terang';
 let P=JSON.parse(localStorage.getItem('prompts')||'[]');
 const save=()=>localStorage.setItem('prompts',JSON.stringify(P));
 const msg=t=>{$('msg').textContent=t};
-function setTab(n){$('t-prompt').style.display=n==='prompt'?'flex':'none';$('t-set').style.display=n==='prompt'?'none':'flex';$('k-prompt').classList.toggle('on',n==='prompt');$('k-set').classList.toggle('on',n!=='prompt')}
+function setTab(n){$('t-prompt').style.display=n==='prompt'?'flex':'none';$('t-set').style.display=n==='prompt'?'none':'flex';$('k-prompt').classList.toggle('on',n==='prompt');$('k-set').classList.toggle('on',n!=='prompt');if(n!=='prompt')kelola()}
 function draw(){
  const q=$('q').value.toLowerCase();$('pl').innerHTML='';
  P.forEach((p,i)=>{
@@ -70,7 +72,7 @@ $('add').onclick=()=>{const t=$('pt').value.trim(),x=$('px').value.trim();if(!t|
 $('cl').onclick=()=>{localStorage.setItem('panel','0');inv('tutup_panel')};
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{localStorage.setItem('tema',b.dataset.t);inv('terapkan_tema',{tema:b.dataset.t})});
 $('cp').onclick=()=>navigator.clipboard.writeText(JSON.stringify({prompts:P,daftarAI:JSON.parse(localStorage.getItem('daftarAI')||'[]')})).then(()=>msg('Cadangan disalin ke clipboard'),()=>msg('Gagal menyalin'));
-$('im').onclick=()=>{try{const d=JSON.parse($('bk').value);if(Array.isArray(d.prompts)){P=d.prompts;save()}if(Array.isArray(d.daftarAI))localStorage.setItem('daftarAI',JSON.stringify(d.daftarAI));$('bk').value='';draw();inv('segarkan_side');msg('Impor berhasil')}catch(e){msg('Format cadangan tidak valid')}};
+$('im').onclick=()=>{try{const d=JSON.parse($('bk').value);if(Array.isArray(d.prompts)){P=d.prompts;save()}if(Array.isArray(d.daftarAI))localStorage.setItem('daftarAI',JSON.stringify(d.daftarAI));$('bk').value='';draw();kelola();inv('segarkan_side');msg('Impor berhasil')}catch(e){msg('Format cadangan tidak valid')}};
 let VER='';inv('ambil_pengaturan').then(s=>{$('sc').value=s.shortcut;$('tr').checked=s.tray;VER=s.versi;$('ver').textContent='Ruang AI v'+s.versi}).catch(()=>{});
 $('sv').onclick=()=>inv('simpan_pengaturan',{shortcut:$('sc').value.trim(),tray:$('tr').checked}).then(()=>{$('m2').textContent='Tersimpan'},e=>{$('m2').textContent='Gagal: '+e});
 $('up').onclick=()=>{$('um').textContent='Memeriksa...';inv('cek_update').then(v=>{
@@ -87,5 +89,49 @@ function progres(d,t){
  const p=t?Math.min(100,Math.round(d/t*100)):0;
  $('um').innerHTML='<div>Mengunduh '+mb(d)+(t?' / '+mb(t)+' ('+p+'%)':'')+'</div><div class="pb"><i style="width:'+(t?p:5)+'%"></i></div>';
 }
+const muat=()=>{try{return JSON.parse(localStorage.getItem('daftarAI')||'[]')}catch(e){return[]}};
+const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+const lupaAktif=f=>{try{const a=JSON.parse(localStorage.getItem('aktif')||'null');if(a&&f(a))localStorage.removeItem('aktif')}catch(e){}};
+const bukaK={};let dragI=null;
+// ubah daftar dari data terbaru, simpan, lalu muat ulang sidebar
+function ubah(fn){const L=muat();fn(L);localStorage.setItem('daftarAI',JSON.stringify(L));inv('segarkan_side');kelola()}
+const dua=(b,fn)=>{b.onclick=e=>{e.stopPropagation();if(b.dataset.y!=='1'){b.dataset.y='1';b.textContent='Yakin?';return}fn()}};
+function kelola(){
+ const K=$('kl');K.innerHTML='';const L=muat();
+ L.forEach((ai,idx)=>{
+  const c=mk('div','kc');c.draggable=true;
+  c.ondragstart=e=>{dragI=idx;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(idx));c.style.opacity='.4'};
+  c.ondragend=()=>{c.style.opacity=''};
+  c.ondragover=e=>{e.preventDefault();c.style.boxShadow='0 -3px 0 var(--g)'};
+  c.ondragleave=()=>{c.style.boxShadow=''};
+  c.ondrop=e=>{e.preventDefault();c.style.boxShadow='';if(dragI!==null&&dragI!==idx){const d=dragI;dragI=null;ubah(M=>{const[a]=M.splice(d,1);M.splice(idx,0,a)})}};
+  const h=mk('div','kh');h.append(mk('span','hg','⋮⋮'),mk('b','',ai.nama),mk('span','mut',bukaK[ai.id]?'▾':'▸'));
+  h.onclick=()=>{bukaK[ai.id]=!bukaK[ai.id];kelola()};
+  c.append(h);
+  if(bukaK[ai.id]){
+   const body=mk('div','kb');
+   ai.akun.forEach(a=>{
+    const r=mk('div','kr');const n=mk('span','',a.nama);
+    const e=mk('button','sm','✎');e.title='Ganti nama akun';
+    e.onclick=()=>{const i=mk('input');i.value=a.nama;n.replaceWith(i);i.focus();i.select();i.onkeydown=ev=>{if(ev.key==='Enter'&&i.value.trim())ubah(M=>{M.find(q=>q.id===ai.id).akun.find(q=>q.id===a.id).nama=i.value.trim()});if(ev.key==='Escape')kelola()}};
+    r.append(n,e);
+    if(ai.akun.length>1){const x=mk('button','sm d','✕');x.title='Hapus akun';dua(x,()=>{inv('hapus_akun',{akunId:a.id});lupaAktif(z=>z.akun===a.id);ubah(M=>{const T=M.find(q=>q.id===ai.id);T.akun=T.akun.filter(q=>q.id!==a.id)})});r.append(x)}
+    body.append(r)});
+   body.append(mk('b','','Edit AI'));
+   const en=mk('input');en.value=ai.nama;en.placeholder='Nama AI';
+   const eu=mk('input');eu.value=ai.url;eu.placeholder='URL';
+   const sv=mk('button','b g','Simpan perubahan');
+   sv.onclick=()=>{const nm=en.value.trim();let u=eu.value.trim();if(!nm||!u)return;if(!/^https?:\/\//i.test(u))u='https://'+u;const beda=u!==ai.url;ubah(M=>{const T=M.find(q=>q.id===ai.id);T.nama=nm;T.url=u});if(beda)ai.akun.forEach(a=>inv('ganti_url',{url:u,akunId:a.id}))};
+   const pindah=k=>ubah(M=>{const i=M.findIndex(q=>q.id===ai.id),j=i+k;if(j<0||j>=M.length)return;[M[i],M[j]]=[M[j],M[i]]});
+   const ar=mk('div','ac');
+   const up=mk('button','b','↑ Naik');up.onclick=()=>pindah(-1);
+   const dn=mk('button','b','↓ Turun');dn.onclick=()=>pindah(1);
+   const hp=mk('button','b','Hapus AI');dua(hp,()=>{ai.akun.forEach(a=>inv('hapus_akun',{akunId:a.id}));lupaAktif(z=>z.ai===ai.id);ubah(M=>{const i=M.findIndex(q=>q.id===ai.id);if(i>=0)M.splice(i,1)})});
+   ar.append(up,dn,hp);body.append(en,eu,sv,ar);c.append(body);
+  }
+  K.append(c);
+ });
+}
+kelola();
 draw();
 </script></body></html>
