@@ -18,6 +18,7 @@ use tauri::{
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
 };
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
+use tauri::webview::NewWindowResponse;
 use tauri_plugin_updater::UpdaterExt;
 
 const PANEL_W: u32 = 300;
@@ -70,6 +71,7 @@ fn relayout(window: &tauri::Window) {
 }
 
 static TUTUP_TRAY: AtomicBool = AtomicBool::new(true); // tombol X = sembunyikan ke tray
+static POPUP: AtomicU32 = AtomicU32::new(0); // penomoran jendela popup login
 
 fn tampil(app: &tauri::AppHandle) {
     if let Some(w) = app.get_window("main") {
@@ -154,7 +156,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             buka_ai, atur_sidebar, buka_panel, tutup_panel, isi_prompt, terapkan_tema,
             segarkan_side, siap, hapus_akun, muat_ulang, ambil_pengaturan,
-            simpan_pengaturan, cek_update, pasang_update
+            simpan_pengaturan, cek_update, pasang_update, ganti_url
         ])
         .setup(|app| {
             let base = app.path().app_data_dir()?;
@@ -205,7 +207,8 @@ fn main() {
             // Dua webview UI (kiri & kanan) berbagi folder data yang sama -> localStorage sama
             for (label, file) in [("side", "index.html"), ("panel", "panel.html")] {
                 let wb = WebviewBuilder::new(label, WebviewUrl::App(file.into()))
-                    .data_directory(base.join("ui_data"));
+                    .data_directory(base.join("ui_data"))
+                    .disable_drag_drop_handler();
                 window.add_child(wb, Pos::new(0.0, 0.0), Size::new(300.0, 780.0))?;
             }
             relayout(&window);
@@ -252,8 +255,33 @@ fn bikin_ai(app: &tauri::AppHandle, window: &tauri::Window, url: &str, akun_id: 
     if window.get_webview(&label).is_none() {
         let base = app.path().app_data_dir().map_err(|e| e.to_string())?;
         let parsed = url.parse::<tauri::Url>().map_err(|e| e.to_string())?;
+        if !matches!(parsed.scheme(), "http" | "https") {
+            return Err("hanya alamat http/https yang diizinkan".into());
+        }
+        let app2 = app.clone();
         let wb = WebviewBuilder::new(label.clone(), WebviewUrl::External(parsed))
-            .data_directory(base.join(&label));
+            .data_directory(base.join(&label))
+            // Login via popup (mis. "Continue with Google") butuh jendela popup yang berbagi sesi
+            .on_new_window(move |url, features| {
+                if !matches!(url.scheme(), "http" | "https" | "about") {
+                    return NewWindowResponse::Deny;
+                }
+                let n = POPUP.fetch_add(1, Relaxed);
+                match tauri::WebviewWindowBuilder::new(
+                    &app2,
+                    format!("popup_{}", n),
+                    WebviewUrl::External("about:blank".parse().unwrap()),
+                )
+                .window_features(features)
+                .on_document_title_changed(|w, t| {
+                    let _ = w.set_title(&t);
+                })
+                .build()
+                {
+                    Ok(window) => NewWindowResponse::Create { window },
+                    Err(_) => NewWindowResponse::Deny,
+                }
+            });
         window
             .add_child(wb, Pos::new(-20000.0, 0.0), Size::new(800.0, 700.0))
             .map_err(|e| e.to_string())?;
@@ -427,6 +455,22 @@ async fn pasang_update(app: tauri::AppHandle) -> Result<(), String> {
         .await
         .map_err(|e| e.to_string())?;
         app.restart();
+    }
+    Ok(())
+}
+
+// Dipakai saat alamat sebuah AI diedit: arahkan webview yang sudah terbuka ke alamat baru
+#[tauri::command]
+async fn ganti_url(url: String, akun_id: String, app: tauri::AppHandle) -> Result<(), String> {
+    if !aman(&akun_id) {
+        return Err("id akun tidak valid".into());
+    }
+    let parsed = url.parse::<tauri::Url>().map_err(|e| e.to_string())?;
+    if !matches!(parsed.scheme(), "http" | "https") {
+        return Err("hanya alamat http/https yang diizinkan".into());
+    }
+    if let Some(wv) = app.get_webview(&format!("ai_{}", akun_id)) {
+        wv.navigate(parsed).map_err(|e| e.to_string())?;
     }
     Ok(())
 }
