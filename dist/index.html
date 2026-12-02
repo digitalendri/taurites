@@ -27,13 +27,15 @@ h1{margin:0;font-size:22px}
 .add-ai{border:1px dashed var(--bd);border-radius:10px;background:transparent;padding:8px;color:var(--mut)}
 #form{display:none;flex-direction:column;gap:6px}
 #form input{padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:inherit}
-.lipat .teks,.lipat h1,.lipat .add-ai,.lipat #form,.lipat .dd{display:none!important}
+.lipat .teks,.lipat h1,.lipat .add-ai,.lipat #form,.lipat .dd,.lipat #upd{display:none!important}
 .lipat .top{justify-content:center}.lipat .bar{flex-direction:column}
 .lipat .pr{width:34px;flex:none;font-size:0}.lipat .pr::before{content:"✎";font-size:15px}
+.menu .ar{display:flex;align-items:center;gap:4px;padding:6px 8px;border-bottom:1px solid var(--bd)}.menu .ar span{flex:1;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.menu .ar button{border:1px solid var(--bd);border-radius:6px;background:transparent;padding:3px 7px;font-size:12px}.menu .ar input{flex:1;padding:4px;border:1px solid var(--bd);border-radius:6px}
 </style></head><body>
 <div class="top"><h1>Ruang AI</h1><button class="ic" id="lp" title="Lipat sidebar">«</button></div>
-<div class="bar"><button class="pr" id="bp" title="Prompt">Prompt</button><button class="ic" id="bs" title="Pengaturan">⚙</button></div>
+<div class="bar"><button class="pr" id="bp" title="Prompt">Prompt</button><button class="ic" id="bs" title="Pengaturan">⚙</button><button class="ic" id="br" title="Muat ulang halaman">↻</button></div>
 <div id="list"></div>
+<button class="pr" id="upd" style="display:none;flex:none"></button>
 <button class="add-ai" id="ba">+ Tambah AI</button>
 <div id="form"><input id="fn" placeholder="Nama AI"><input id="fu" placeholder="URL, mis. chat.deepseek.com"><button class="pr" id="fs">Simpan</button></div>
 <script>
@@ -41,7 +43,7 @@ const $=id=>document.getElementById(id);
 const inv=(c,a)=>window.__TAURI__?window.__TAURI__.core.invoke(c,a||{}):Promise.resolve();
 const DEF=[["ChatGPT","chatgpt.com"],["Claude","claude.ai"],["Gemini","gemini.google.com"],["Grok","grok.com"],["Copilot","copilot.microsoft.com"],["Perplexity","perplexity.ai"],["DeepSeek","chat.deepseek.com"],["Dola AI","dola.com"]].map(([n,u],i)=>({id:"ai"+i,nama:n,url:"https://"+u,akun:[{id:"ai"+i+"_1",nama:"Akun 1"}]}));
 let ais=JSON.parse(localStorage.getItem('daftarAI')||'[]');
-DEF.forEach(d=>{if(!ais.some(a=>a.nama.toLowerCase()===d.nama.toLowerCase()))ais.push(d)});
+if(!localStorage.getItem('defMerged')){DEF.forEach(d=>{if(!ais.some(a=>a.nama.toLowerCase()===d.nama.toLowerCase()))ais.push(d)});localStorage.setItem('defMerged','1')}
 let aktif=JSON.parse(localStorage.getItem('aktif')||'null'),lipat=localStorage.getItem('lipat')==='1';
 document.documentElement.dataset.tema=localStorage.getItem('tema')||'terang';
 const simpan=()=>localStorage.setItem('daftarAI',JSON.stringify(ais));
@@ -63,13 +65,29 @@ function render(){
   d.onclick=e=>{e.stopPropagation();menu(ai,row)};row.append(d);L.append(row);
  });
 }
+function ganti(el,teks,cb){const i=document.createElement('input');i.value=teks;el.replaceWith(i);i.focus();i.select();i.onkeydown=e=>{if(e.key==='Enter'&&i.value.trim())cb(i.value.trim());if(e.key==='Escape')render()}}
+function hapusAkun(ai,a){inv('hapus_akun',{akunId:a.id});ai.akun=ai.akun.filter(x=>x.id!==a.id);simpan();if(aktif&&aktif.akun===a.id)buka(ai,ai.akun[0].id);else render()}
+function hapusAI(ai){ai.akun.forEach(a=>inv('hapus_akun',{akunId:a.id}));ais=ais.filter(x=>x.id!==ai.id);if(!ais.length)ais=DEF.slice();simpan();if(!aktif||aktif.ai===ai.id)buka(ais[0],ais[0].akun[0].id);else render()}
+function dua(b,fn){b.onclick=e=>{e.stopPropagation();if(b.dataset.y!=='1'){b.dataset.y='1';b.textContent='Yakin?';return}fn()}}
 function menu(ai,row){
  const o=row.querySelector('.menu');document.querySelectorAll('.menu').forEach(m=>m.remove());if(o)return;
  const m=document.createElement('div');m.className='menu';
- ai.akun.forEach(a=>{const d=document.createElement('div');d.textContent=a.nama;d.onclick=()=>buka(ai,a.id);m.append(d)});
+ ai.akun.forEach(a=>{
+  const d=document.createElement('div');d.className='ar';
+  const n=document.createElement('span');n.textContent=a.nama;n.onclick=()=>buka(ai,a.id);
+  const e=document.createElement('button');e.textContent='✎';e.title='Ganti nama';
+  e.onclick=ev=>{ev.stopPropagation();ganti(n,a.nama,v=>{a.nama=v;simpan();render()})};
+  d.append(n,e);
+  if(ai.akun.length>1){const x=document.createElement('button');x.textContent='✕';x.title='Hapus akun';dua(x,()=>hapusAkun(ai,a));d.append(x)}
+  m.append(d)});
  const t=document.createElement('input');t.placeholder='+ Tambah akun (tekan Enter)';
  t.onkeydown=e=>{if(e.key==='Enter'&&t.value.trim()){const id=ai.id+'_'+Date.now();ai.akun.push({id,nama:t.value.trim()});simpan();buka(ai,id)}};
- m.append(t);row.append(m);t.focus();
+ m.append(t);
+ const f=document.createElement('div');f.className='ar';
+ const g=document.createElement('button');g.textContent='Ganti nama AI';
+ g.onclick=ev=>{ev.stopPropagation();ganti(g,ai.nama,v=>{ai.nama=v;simpan();render()})};
+ const x=document.createElement('button');x.textContent='Hapus AI';dua(x,()=>hapusAI(ai));
+ f.append(g,x);m.append(f);row.append(m);t.focus();
 }
 $('lp').onclick=()=>{lipat=!lipat;localStorage.setItem('lipat',lipat?'1':'0');inv('atur_sidebar',{lebar:lipat?64:250});render()};
 $('bp').onclick=()=>{if(localStorage.getItem('panel')==='0'){localStorage.setItem('panel','1');inv('buka_panel',{tab:'prompt'})}else{localStorage.setItem('panel','0');inv('tutup_panel')}};
@@ -80,4 +98,6 @@ render();inv('atur_sidebar',{lebar:lipat?64:250});inv('siap');
 if(localStorage.getItem('panel')==='0')inv('tutup_panel');
 const a0=ais.find(x=>aktif&&x.id===aktif.ai)||ais[0];
 buka(a0,aktif&&aktif.ai===a0.id?aktif.akun:a0.akun[0].id);
+$('br').onclick=()=>inv('muat_ulang');
+setTimeout(()=>inv('cek_update').then(v=>{if(v){const u=$('upd');u.textContent='Pembaruan v'+v+' - pasang';u.style.display='block';u.onclick=()=>{u.textContent='Mengunduh...';inv('pasang_update').catch(()=>{u.textContent='Gagal, coba lagi'})}}}).catch(()=>{}),8000);
 </script></body></html>

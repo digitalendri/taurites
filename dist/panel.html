@@ -34,7 +34,13 @@ h3{margin:6px 0 0;font-size:13px;color:var(--mut)}
  <textarea id="bk" rows="4" placeholder="Tempel cadangan di sini untuk impor"></textarea>
  <button class="b" id="im">Impor</button>
  <div class="mut" id="msg"></div>
- <h3>Tentang</h3><div class="mut">Ruang AI v0.3</div>
+ <h3>Pintasan global (tampil/sembunyi app)</h3>
+ <input id="sc" placeholder="mis. Ctrl+Alt+R">
+ <label class="mut"><input type="checkbox" id="tr" style="width:auto"> Tombol ✕ menyembunyikan app ke tray (bukan keluar)</label>
+ <button class="b" id="sv">Simpan</button><div class="mut" id="m2"></div>
+ <h3>Pembaruan</h3>
+ <button class="b" id="up">Periksa pembaruan</button><div class="mut" id="um"></div>
+ <h3>Tentang</h3><div class="mut" id="ver">Ruang AI</div>
 </div>
 <script>
 const $=id=>document.getElementById(id);
@@ -64,5 +70,8 @@ $('cl').onclick=()=>{localStorage.setItem('panel','0');inv('tutup_panel')};
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{localStorage.setItem('tema',b.dataset.t);inv('terapkan_tema',{tema:b.dataset.t})});
 $('cp').onclick=()=>navigator.clipboard.writeText(JSON.stringify({prompts:P,daftarAI:JSON.parse(localStorage.getItem('daftarAI')||'[]')})).then(()=>msg('Cadangan disalin ke clipboard'),()=>msg('Gagal menyalin'));
 $('im').onclick=()=>{try{const d=JSON.parse($('bk').value);if(Array.isArray(d.prompts)){P=d.prompts;save()}if(Array.isArray(d.daftarAI))localStorage.setItem('daftarAI',JSON.stringify(d.daftarAI));$('bk').value='';draw();inv('segarkan_side');msg('Impor berhasil')}catch(e){msg('Format cadangan tidak valid')}};
+inv('ambil_pengaturan').then(s=>{$('sc').value=s.shortcut;$('tr').checked=s.tray;$('ver').textContent='Ruang AI v'+s.versi}).catch(()=>{});
+$('sv').onclick=()=>inv('simpan_pengaturan',{shortcut:$('sc').value.trim(),tray:$('tr').checked}).then(()=>{$('m2').textContent='Tersimpan'},e=>{$('m2').textContent='Gagal: '+e});
+$('up').onclick=()=>{$('um').textContent='Memeriksa...';inv('cek_update').then(v=>{if(!v){$('um').textContent='Sudah versi terbaru';return}$('um').textContent='';const b=document.createElement('button');b.className='b g';b.textContent='Pasang v'+v+' & mulai ulang';b.onclick=()=>{b.textContent='Mengunduh...';inv('pasang_update').catch(e=>{$('um').textContent='Gagal: '+e})};$('um').append(b)},e=>{$('um').textContent='Gagal memeriksa: '+e})};
 draw();
 </script></body></html>
