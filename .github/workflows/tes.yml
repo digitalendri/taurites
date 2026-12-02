@@ -16,6 +16,14 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
 
+      - name: Isi public key updater dari secret
+        shell: bash
+        env:
+          PUBKEY: ${{ secrets.TAURI_UPDATER_PUBKEY }}
+        run: |
+          [ -n "$PUBKEY" ] || { echo "::error::Secret TAURI_UPDATER_PUBKEY belum dibuat di GitHub"; exit 1; }
+          node -e "const fs=require('fs');const f='src-tauri/tauri.conf.json';const j=JSON.parse(fs.readFileSync(f,'utf8'));j.plugins.updater.pubkey=process.env.PUBKEY.trim();fs.writeFileSync(f,JSON.stringify(j,null,2))"
+
       - name: Install dependencies
         run: npm install
 
