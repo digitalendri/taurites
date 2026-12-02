@@ -36,7 +36,7 @@ h1{margin:0;font-size:22px}
 #ov{position:fixed;inset:0;background:#0007;z-index:50;display:flex;align-items:flex-end;padding:8px}.sheet{width:100%;max-height:88%;overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}.sh{display:flex;justify-content:space-between;align-items:center}.sheet input{padding:8px;border:1px solid var(--bd);border-radius:8px;background:transparent;color:inherit;width:100%}.sheet .ar{display:flex;align-items:center;gap:4px;padding:4px 0;border-bottom:1px solid var(--bd)}.sheet .ar span{flex:1;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sheet button{border:1px solid var(--bd);border-radius:8px;background:transparent;padding:6px 10px}.sheet .ic{width:34px;height:34px;padding:0}.sheet .pr{flex:none;height:auto;padding:8px;background:var(--g);color:#fff;border-color:var(--g)}
 .sheet .pil{text-align:left;padding:10px}.sheet .pil.on{border-color:var(--g);color:var(--g);font-weight:700}.sheet .lnk{border:0;color:var(--mut);font-size:12px;text-decoration:underline;padding:4px}
 #dov{position:fixed;inset:0;z-index:60}.ddm{position:absolute;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:0 8px 24px #0006;padding:4px;max-height:60%;overflow:auto;display:flex;flex-direction:column;gap:2px}.ddm button{display:flex;align-items:center;gap:8px;text-align:left;padding:8px 10px;border:0;border-radius:8px;background:transparent}.ddm button:hover{background:var(--bg)}.ddm button.on{color:var(--g);font-weight:700}.ddm .no{width:22px;height:22px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center;font-size:11px;flex:none}.car{margin-left:auto;opacity:.7}.lipat .car,.lipat .ddm .nm{display:none}.lipat .ddm button{justify-content:center;padding:8px 0}
-.sub{display:flex;flex-direction:column;gap:4px;margin:-2px 0 4px 14px}.sub button{display:flex;align-items:center;gap:8px;padding:7px 10px;border:0;border-radius:8px;background:var(--g);color:#fff;text-align:left;font-weight:600}.sub .no{display:none;width:22px;height:22px;border-radius:50%;background:#fff3;place-items:center;font-size:11px}.lipat .sub{margin-left:0;align-items:center}.lipat .sub .no{display:grid}.lipat .sub .nm{display:none}.lipat .sub button{padding:6px}
+.sub{display:flex;flex-direction:column;gap:4px;margin:-2px 0 4px 14px}.sub button{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);text-align:left;font-weight:600}.sub button:hover{border-color:var(--g)}.sub button.on{background:var(--g);border-color:var(--g);color:#fff}.sub .no{display:none;width:22px;height:22px;border-radius:50%;background:var(--bd);place-items:center;font-size:11px}.sub .on .no{background:#fff3}.lipat .sub{margin-left:0;align-items:center}.lipat .sub .no{display:grid}.lipat .sub .nm{display:none}.lipat .sub button{padding:6px}
 </style></head><body>
 <div class="top"><h1>Ruang AI</h1><button class="ic" id="lp" title="Lipat sidebar">«</button></div>
 <div class="bar"><button class="pr" id="bp" title="Prompt">Prompt</button><button class="ic" id="bs" title="Pengaturan">⚙</button><button class="ic" id="br" title="Muat ulang halaman">↻</button></div>
@@ -70,11 +70,11 @@ function render(){
   b.onclick=()=>{terbuka=ai.akun.length>1&&!(terbuka===ai.id&&on)?ai.id:null;buka(ai,akun.id)};row.append(b);L.append(row);
   if(terbuka===ai.id&&ai.akun.length>1){
    const sub=document.createElement('div');sub.className='sub';
-   ai.akun.forEach((a,i)=>{if(a.id===akun.id)return;
-    const s=document.createElement('button');s.title=a.nama;
+   ai.akun.forEach((a,i)=>{
+    const s=document.createElement('button');s.title=a.nama;s.className=on&&a.id===akun.id?'on':'';
     s.innerHTML='<span class="no"></span><span class="nm"></span>';
     s.querySelector('.no').textContent=String(i+1);s.querySelector('.nm').textContent=a.nama;
-    s.onclick=()=>{terbuka=null;buka(ai,a.id)};sub.append(s)});
+    s.onclick=()=>buka(ai,a.id);sub.append(s)});
    L.append(sub)}
  });
 }
