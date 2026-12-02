@@ -1,0 +1,53 @@
+name: Rilis Ruang AI
+
+# Cara memakai: tab Actions > Rilis Ruang AI > Run workflow > isi nomor versi baru (mis. 0.4.0).
+# Membuat installer, menandatanganinya, lalu menerbitkan Release di GitHub.
+# Aplikasi yang sudah terpasang akan menemukan versi baru itu dan memperbarui dirinya.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Nomor versi baru, mis. 0.4.0 (tanpa huruf v)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  rilis:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Set nomor versi
+        shell: bash
+        env:
+          V: ${{ github.event.inputs.version }}
+        run: |
+          echo "$V" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::Format versi harus angka.angka.angka, mis. 0.4.0"; exit 1; }
+          node -e "const fs=require('fs');const f='src-tauri/tauri.conf.json';const j=JSON.parse(fs.readFileSync(f,'utf8'));j.version=process.env.V;fs.writeFileSync(f,JSON.stringify(j,null,2))"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Generate Icon
+        run: npx tauri icon icon.png
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: v${{ github.event.inputs.version }}
+          releaseName: "Ruang AI v${{ github.event.inputs.version }}"
+          releaseBody: "Pasang file berakhiran -setup.exe di bawah ini."
+          releaseDraft: false
+          prerelease: false
