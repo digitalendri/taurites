@@ -1,4 +1,4 @@
-name: Build Tauri App
+name: Build Ruang AI
 
 on:
   workflow_dispatch:
@@ -28,5 +28,5 @@ jobs:
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Tauri-MenuAI
-          path: src-tauri/target/release/tauri-tes.exe
+          name: Ruang-AI
+          path: src-tauri/target/release/ruang-ai.exe
