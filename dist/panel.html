@@ -19,6 +19,7 @@ input,textarea{font:inherit;padding:8px;border:1px solid var(--bd);border-radius
 .b.g{background:var(--g);color:#fff;border-color:var(--g);font-weight:700;padding:9px}
 h3{margin:6px 0 0;font-size:13px;color:var(--mut)}
 .mut{color:var(--mut);font-size:12px}
+.pb{height:8px;border-radius:6px;background:var(--bd);overflow:hidden;margin-top:6px}.pb i{display:block;height:100%;background:var(--g)}
 </style></head><body>
 <div class="head"><button class="tab on" id="k-prompt" onclick="setTab('prompt')">Prompt</button><button class="tab" id="k-set" onclick="setTab('pengaturan')">Pengaturan</button><button class="x" id="cl" title="Tutup">✕</button></div>
 <div class="sec" id="t-prompt" style="display:flex">
@@ -80,5 +81,11 @@ $('up').onclick=()=>{$('um').textContent='Memeriksa...';inv('cek_update').then(v
  y.onclick=()=>{r.remove();$('um').textContent='Mengunduh pembaruan...';inv('pasang_update').catch(e=>{$('um').textContent='Gagal: '+e})};
  const n=document.createElement('button');n.className='b';n.textContent='Nanti';n.onclick=()=>{$('um').textContent='Oke, bisa diperbarui nanti.'};
  r.append(y,n);$('um').append(r)},e=>{$('um').textContent='Gagal memeriksa: '+e})};
+const mb=n=>(n/1048576).toFixed(1)+' MB';
+function progres(d,t){
+ if(d<0){$('um').textContent='Memasang pembaruan, app akan dimulai ulang...';return}
+ const p=t?Math.min(100,Math.round(d/t*100)):0;
+ $('um').innerHTML='<div>Mengunduh '+mb(d)+(t?' / '+mb(t)+' ('+p+'%)':'')+'</div><div class="pb"><i style="width:'+(t?p:5)+'%"></i></div>';
+}
 draw();
 </script></body></html>

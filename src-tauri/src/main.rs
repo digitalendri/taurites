@@ -406,9 +406,26 @@ async fn cek_update(app: tauri::AppHandle) -> Result<String, String> {
 async fn pasang_update(app: tauri::AppHandle) -> Result<(), String> {
     let updater = app.updater().map_err(|e| e.to_string())?;
     if let Some(u) = updater.check().await.map_err(|e| e.to_string())? {
-        u.download_and_install(|_, _| {}, || {})
-            .await
-            .map_err(|e| e.to_string())?;
+        let (a1, a2) = (app.clone(), app.clone());
+        let (mut unduh, mut kirim) = (0u64, 0u64);
+        u.download_and_install(
+            move |chunk, total| {
+                unduh += chunk as u64;
+                let selesai = total.map_or(false, |t| unduh >= t);
+                if unduh - kirim >= 150_000 || selesai {
+                    kirim = unduh;
+                    let js = format!("progres({},{})", unduh, total.unwrap_or(0));
+                    eval(&a1, "panel", js.clone());
+                    eval(&a1, "side", js);
+                }
+            },
+            move || {
+                eval(&a2, "panel", "progres(-1,0)".to_string());
+                eval(&a2, "side", "progres(-1,0)".to_string());
+            },
+        )
+        .await
+        .map_err(|e| e.to_string())?;
         app.restart();
     }
     Ok(())
