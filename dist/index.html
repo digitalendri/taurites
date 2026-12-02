@@ -35,6 +35,8 @@ h1{margin:0;font-size:22px}
 .pb{height:8px;border-radius:6px;background:var(--bd);overflow:hidden}.pb i{display:block;height:100%;width:0;background:var(--g)}
 #ov{position:fixed;inset:0;background:#0007;z-index:50;display:flex;align-items:flex-end;padding:8px}.sheet{width:100%;max-height:88%;overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}.sh{display:flex;justify-content:space-between;align-items:center}.sheet input{padding:8px;border:1px solid var(--bd);border-radius:8px;background:transparent;color:inherit;width:100%}.sheet .ar{display:flex;align-items:center;gap:4px;padding:4px 0;border-bottom:1px solid var(--bd)}.sheet .ar span{flex:1;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sheet button{border:1px solid var(--bd);border-radius:8px;background:transparent;padding:6px 10px}.sheet .ic{width:34px;height:34px;padding:0}.sheet .pr{flex:none;height:auto;padding:8px;background:var(--g);color:#fff;border-color:var(--g)}
 .sheet .pil{text-align:left;padding:10px}.sheet .pil.on{border-color:var(--g);color:var(--g);font-weight:700}.sheet .lnk{border:0;color:var(--mut);font-size:12px;text-decoration:underline;padding:4px}
+#dov{position:fixed;inset:0;z-index:60}.ddm{position:absolute;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:0 8px 24px #0006;padding:4px;max-height:60%;overflow:auto;display:flex;flex-direction:column;gap:2px}.ddm button{display:flex;align-items:center;gap:8px;text-align:left;padding:8px 10px;border:0;border-radius:8px;background:transparent}.ddm button:hover{background:var(--bg)}.ddm button.on{color:var(--g);font-weight:700}.ddm .no{width:22px;height:22px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center;font-size:11px;flex:none}.car{margin-left:auto;opacity:.7}.lipat .car,.lipat .ddm .nm{display:none}.lipat .ddm button{justify-content:center;padding:8px 0}
+.sub{display:flex;flex-direction:column;gap:4px;margin:-2px 0 4px 14px}.sub button{display:flex;align-items:center;gap:8px;padding:7px 10px;border:0;border-radius:8px;background:var(--g);color:#fff;text-align:left;font-weight:600}.sub .no{display:none;width:22px;height:22px;border-radius:50%;background:#fff3;place-items:center;font-size:11px}.lipat .sub{margin-left:0;align-items:center}.lipat .sub .no{display:grid}.lipat .sub .nm{display:none}.lipat .sub button{padding:6px}
 </style></head><body>
 <div class="top"><h1>Ruang AI</h1><button class="ic" id="lp" title="Lipat sidebar">«</button></div>
 <div class="bar"><button class="pr" id="bp" title="Prompt">Prompt</button><button class="ic" id="bs" title="Pengaturan">⚙</button><button class="ic" id="br" title="Muat ulang halaman">↻</button></div>
@@ -52,21 +54,28 @@ let aktif=JSON.parse(localStorage.getItem('aktif')||'null'),lipat=localStorage.g
 document.documentElement.dataset.tema=localStorage.getItem('tema')||'terang';
 const simpan=()=>localStorage.setItem('daftarAI',JSON.stringify(ais));
 simpan();
-function buka(ai,akun){aktif={ai:ai.id,akun};localStorage.setItem('aktif',JSON.stringify(aktif));render();inv('buka_ai',{url:ai.url,akunId:akun})}
+let terbuka=null,last={};try{last=JSON.parse(localStorage.getItem('lastAkun')||'{}')}catch(e){}
+function buka(ai,akun){aktif={ai:ai.id,akun};last[ai.id]=akun;localStorage.setItem('lastAkun',JSON.stringify(last));localStorage.setItem('aktif',JSON.stringify(aktif));render();inv('buka_ai',{url:ai.url,akunId:akun})}
 function render(){
  document.body.classList.toggle('lipat',lipat);$('lp').textContent=lipat?'»':'«';
  const L=$('list');L.innerHTML='';
  ais.forEach((ai,idx)=>{
   const on=aktif&&aktif.ai===ai.id;
-  const akun=ai.akun.find(a=>on&&a.id===aktif.akun)||ai.akun[0];
+  const akun=ai.akun.find(a=>a.id===(on?aktif.akun:last[ai.id]))||ai.akun[0];
   const row=document.createElement('div');row.className='row';
   const b=document.createElement('button');b.className='ai'+(on?' on':'');b.title=ai.nama;
-  b.innerHTML='<span class="bdg"></span><span class="teks"><b></b><small></small></span>';
+  b.innerHTML='<span class="bdg"></span><span class="teks"><b></b><small></small></span><span class="car"></span>';
   b.querySelector('.bdg').textContent=ai.nama[0].toUpperCase();
-  b.querySelector('b').textContent=ai.nama;b.querySelector('small').textContent=akun.nama;
-  b.onclick=()=>buka(ai,akun.id);row.append(b);
-  const d=document.createElement('button');d.className='dd';d.textContent='▾';
-  d.onclick=e=>{e.stopPropagation();menu(ai,row)};row.append(d);L.append(row);
+  b.querySelector('.car').textContent=ai.akun.length>1?(terbuka===ai.id?'▴':'▾'):'';b.querySelector('b').textContent=ai.nama;b.querySelector('small').textContent=akun.nama;
+  b.onclick=()=>{terbuka=ai.akun.length>1&&!(terbuka===ai.id&&on)?ai.id:null;buka(ai,akun.id)};row.append(b);L.append(row);
+  if(terbuka===ai.id&&ai.akun.length>1){
+   const sub=document.createElement('div');sub.className='sub';
+   ai.akun.forEach((a,i)=>{if(a.id===akun.id)return;
+    const s=document.createElement('button');s.title=a.nama;
+    s.innerHTML='<span class="no"></span><span class="nm"></span>';
+    s.querySelector('.no').textContent=String(i+1);s.querySelector('.nm').textContent=a.nama;
+    s.onclick=()=>{terbuka=null;buka(ai,a.id)};sub.append(s)});
+   L.append(sub)}
  });
 }
 function closeSheet(){const o=$('ov');if(o)o.remove()}
@@ -74,19 +83,6 @@ function sheet(){closeSheet();const ov=document.createElement('div');ov.id='ov';
 function kepala(sh,judul){const hd=document.createElement('div');hd.className='sh';const b=document.createElement('b');b.textContent=judul;const x=document.createElement('button');x.className='ic';x.textContent='✕';x.title='Tutup';x.onclick=closeSheet;hd.append(b,x);sh.append(hd)}
 function inp(v,ph){const i=document.createElement('input');i.value=v||'';i.placeholder=ph;return i}
 function url2(u){return /^https?:\/\//i.test(u)?u:'https://'+u}
-function pilihAkun(ai){
- const sh=sheet();kepala(sh,ai.nama);
- const cur=aktif&&aktif.ai===ai.id?aktif.akun:ai.akun[0].id;
- ai.akun.forEach(a=>{
-  const b=document.createElement('button');b.className='pil'+(a.id===cur?' on':'');
-  b.textContent=(a.id===cur?'✓ ':'')+a.nama;b.onclick=()=>{closeSheet();buka(ai,a.id)};sh.append(b)});
- const t=inp('','+ Tambah akun (tekan Enter)');
- t.onkeydown=e=>{if(e.key==='Enter'&&t.value.trim()){const id=ai.id+'_'+Date.now();ai.akun.push({id,nama:t.value.trim()});simpan();closeSheet();buka(ai,id)}};
- sh.append(t);
- const k=document.createElement('button');k.className='lnk';k.textContent='Edit, hapus, urutkan: buka Pengaturan';
- k.onclick=()=>{closeSheet();localStorage.setItem('panel','1');inv('buka_panel',{tab:'pengaturan'})};
- sh.append(k);
-}
 function tambahAI(){
  const sh=sheet();kepala(sh,'Tambah AI');
  const n=inp('','Nama AI'),u=inp('','URL, mis. chat.deepseek.com');
@@ -95,8 +91,7 @@ function tambahAI(){
  s.onclick=simp;u.onkeydown=e=>{if(e.key==='Enter')simp()};
  sh.append(n,u,s);n.focus();
 }
-function menu(ai){pilihAkun(ai)}
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();if(terbuka){terbuka=null;render()}}});
 $('lp').onclick=()=>{lipat=!lipat;localStorage.setItem('lipat',lipat?'1':'0');inv('atur_sidebar',{lebar:lipat?64:250});render()};
 $('bp').onclick=()=>{if(localStorage.getItem('panel')==='0'){localStorage.setItem('panel','1');inv('buka_panel',{tab:'prompt'})}else{localStorage.setItem('panel','0');inv('tutup_panel')}};
 $('bs').onclick=()=>{localStorage.setItem('panel','1');inv('buka_panel',{tab:'pengaturan'})};

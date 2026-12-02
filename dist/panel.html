@@ -117,6 +117,9 @@ function kelola(){
     r.append(n,e);
     if(ai.akun.length>1){const x=mk('button','sm d','✕');x.title='Hapus akun';dua(x,()=>{inv('hapus_akun',{akunId:a.id});lupaAktif(z=>z.akun===a.id);ubah(M=>{const T=M.find(q=>q.id===ai.id);T.akun=T.akun.filter(q=>q.id!==a.id)})});r.append(x)}
     body.append(r)});
+   const ta=mk('input');ta.placeholder='+ Tambah akun (tekan Enter)';
+   ta.onkeydown=ev=>{if(ev.key==='Enter'&&ta.value.trim()){const nm=ta.value.trim();ubah(M=>{M.find(q=>q.id===ai.id).akun.push({id:ai.id+'_'+Date.now(),nama:nm})})}};
+   body.append(ta);
    body.append(mk('b','','Edit AI'));
    const en=mk('input');en.value=ai.nama;en.placeholder='Nama AI';
    const eu=mk('input');eu.value=ai.url;eu.placeholder='URL';
