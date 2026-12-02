@@ -135,7 +135,7 @@ fn buka_pengaturan(app: &tauri::AppHandle) {
     if let Some(w) = app.get_window("main") {
         relayout(&w);
     }
-    eval(app, "panel", "setTab('pengaturan')".to_string());
+    eval(app, "panel", "setTab('pengaturan');document.getElementById('up').click()".to_string());
 }
 
 fn main() {

@@ -31,11 +31,12 @@ h1{margin:0;font-size:22px}
 .lipat .top{justify-content:center}.lipat .bar{flex-direction:column}
 .lipat .pr{width:34px;flex:none;font-size:0}.lipat .pr::before{content:"✎";font-size:15px}
 .menu .ar{display:flex;align-items:center;gap:4px;padding:6px 8px;border-bottom:1px solid var(--bd)}.menu .ar span{flex:1;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.menu .ar button{border:1px solid var(--bd);border-radius:6px;background:transparent;padding:3px 7px;font-size:12px}.menu .ar input{flex:1;padding:4px;border:1px solid var(--bd);border-radius:6px}
+#upd{border:1px solid var(--g);border-radius:10px;padding:8px;background:var(--card);font-size:12px;flex-direction:column;gap:6px}.ac2{display:flex;gap:6px}
 </style></head><body>
 <div class="top"><h1>Ruang AI</h1><button class="ic" id="lp" title="Lipat sidebar">«</button></div>
 <div class="bar"><button class="pr" id="bp" title="Prompt">Prompt</button><button class="ic" id="bs" title="Pengaturan">⚙</button><button class="ic" id="br" title="Muat ulang halaman">↻</button></div>
 <div id="list"></div>
-<button class="pr" id="upd" style="display:none;flex:none"></button>
+<div id="upd" style="display:none"><div id="ut"></div><div class="ac2"><button id="uy" class="pr">Update sekarang</button><button id="un" class="ic" style="width:auto;padding:0 10px">Nanti</button></div></div>
 <button class="add-ai" id="ba">+ Tambah AI</button>
 <div id="form"><input id="fn" placeholder="Nama AI"><input id="fu" placeholder="URL, mis. chat.deepseek.com"><button class="pr" id="fs">Simpan</button></div>
 <script>
@@ -99,5 +100,5 @@ if(localStorage.getItem('panel')==='0')inv('tutup_panel');
 const a0=ais.find(x=>aktif&&x.id===aktif.ai)||ais[0];
 buka(a0,aktif&&aktif.ai===a0.id?aktif.akun:a0.akun[0].id);
 $('br').onclick=()=>inv('muat_ulang');
-setTimeout(()=>inv('cek_update').then(v=>{if(v){const u=$('upd');u.textContent='Pembaruan v'+v+' - pasang';u.style.display='block';u.onclick=()=>{u.textContent='Mengunduh...';inv('pasang_update').catch(()=>{u.textContent='Gagal, coba lagi'})}}}).catch(()=>{}),8000);
+setTimeout(()=>Promise.all([inv('cek_update'),inv('ambil_pengaturan')]).then(([v,s])=>{if(!v)return;$('ut').textContent='Ada pembaruan v'+v+' (kamu memakai v'+s.versi+').';$('upd').style.display='flex';$('un').onclick=()=>{$('upd').style.display='none'};$('uy').onclick=()=>{$('ut').textContent='Mengunduh pembaruan...';$('uy').disabled=true;inv('pasang_update').catch(e=>{$('ut').textContent='Gagal: '+e;$('uy').disabled=false})}}).catch(()=>{}),8000);
 </script></body></html>
